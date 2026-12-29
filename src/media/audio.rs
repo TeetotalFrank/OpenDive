@@ -1,5 +1,5 @@
 //! Real-time Win32 WaveIn microphone capture (48 kHz mono PCM16, 20 ms = 960 i16 samples = 1920 bytes)
-//! matching SkydiveRTC.dll's exact `skydive_rtc_audio_v2(handle, const int16_t*, size_t num_samples)` ABI.
+//! feeding 20 ms frames to the Opus encoder in `net::rtc`.
 //! Uses a strict FIFO ring cursor so audio buffers are never delivered out of chronological order.
 
 use crate::core::logx;

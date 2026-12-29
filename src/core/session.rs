@@ -1,5 +1,5 @@
 //! Async session orchestrator tying together the sub2api platform bootstrap
-//! -> SkydiveRTC -> rustls Signaling -> Live Video/Audio Streaming -> Serial computer.commands Executor
+//! -> WebRTC -> rustls Signaling -> Live Video/Audio Streaming -> Serial computer.commands Executor
 //! -> Closed-loop NTP feedback.
 
 use crate::core::logx;
@@ -385,7 +385,7 @@ pub async fn run_session(
     };
 
     emit(UiEvent::Connecting("Starting WebRTC…".to_string()));
-    let mut rust_custom=is_custom_webrtc && custom_rtc_key.as_deref().is_some_and(|k|!k.trim().is_empty()) && custom_rtc_ep.as_deref().is_some_and(|e|!e.trim().to_ascii_lowercase().starts_with("http://")) && std::env::var("MOHANGDIVE_CUSTOM_RTC_BACKEND").ok().as_deref()!=Some("legacy-dll");
+    let mut rust_custom=is_custom_webrtc && custom_rtc_key.as_deref().is_some_and(|k|!k.trim().is_empty()) && custom_rtc_ep.as_deref().is_some_and(|e|!e.trim().to_ascii_lowercase().starts_with("http://"));
     let mut native_signal=None;
     let pair=if rust_custom {
         emit(UiEvent::Connecting("Authorizing relay transport…".to_string()));
@@ -413,9 +413,8 @@ pub async fn run_session(
     };
     let mut rtc = Arc::new(rtc_raw);
 
-    // Legacy official DLL gathers as before; native already has complete authenticated relay offer.
+    // 直连后端创建时已开始收集候选地址，这里最多再等 1.5 秒；中继后端此时已有完整的 offer。
     if !rust_custom {
-    let _ = rtc.offer_sdp();
     let t_gather = Instant::now();
     while !rtc.shared().gather_done.load(Ordering::SeqCst)
         && t_gather.elapsed() < Duration::from_millis(1500)

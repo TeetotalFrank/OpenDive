@@ -54,7 +54,7 @@
 </table>
 
 > **平台支持说明（Platform Support）**  
-> **MohangDive 目前仅支持 Windows（Windows 10 / 11 x64）平台**，暂不支持 macOS 与 Linux 客户端。原因在于桌面采集、键鼠输入执行、置顶悬浮窗渲染直接基于原生 Win32 API（GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`），且 WebRTC 媒体层依赖 Windows 版 `SkydiveRTC.dll`。核心 Rust 协议模块（平台接入、信令层、`computer.commands` 聚合器与本地 Web 面板）已保持平台解耦设计，便于未来扩展跨平台后端。
+> **MohangDive 目前仅支持 Windows（Windows 10 / 11 x64）平台**，暂不支持 macOS 与 Linux 客户端。原因在于桌面采集、键鼠输入执行、置顶悬浮窗渲染直接基于原生 Win32 API（GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`）。核心 Rust 协议模块（平台接入、信令层、`computer.commands` 聚合器与本地 Web 面板）已保持平台解耦设计，便于未来扩展跨平台后端。
 
 > **为什么需要 MohangDive？**  
 > 官方 Windows 版 `Skydive.exe` 存在若干已知网络层问题（启动时剥离代理环境变量、底层 `FoundationNetworking` + Windows Schannel 忽略系统代理并容易在代理/TUN 环境下触发 TLS 重协商失败、无重试且吞掉全部报错仅显示 `Couldn't connect to Skydive`、无本地诊断日志）。MohangDive 使用 `rustls` + `HTTP/2` 重写了信令层与全套交互客户端，在代理和 TUN 环境下也能稳定、低延迟地建连。
@@ -79,7 +79,7 @@
   - 在面板中填写 sub2api 平台地址与 API Key，Key 只以掩码显示。
 - **高可靠 `rustls` HTTP/2 信令与低延迟音视频流**
   - 自动读取环境变量及 Windows WinINet 系统代理，支持 IPv4 强制直连、150 ms 代理探测、3.5 s 快速故障切换与 `Bearer` 令牌自动脱敏。
-  - 原生 Win32 GDI / `PrintWindow` 采集 → 低延迟 H.264 与 48 kHz 单声道 PCM16 FIFO 音频推流 → `SkydiveRTC.dll` / 原生 Rust WebRTC 传输，完整支持 RTCP PLI、`inspect` 帧栅栏与流式 `computer.commands` 执行。
+  - 原生 Win32 GDI / `PrintWindow` 采集 → 低延迟 H.264 与 48 kHz 单声道 PCM16 FIFO 音频推流 → 内置纯 Rust WebRTC（`webrtc-rs`，语音为 Opus），完整支持 RTCP PLI、`inspect` 帧栅栏与流式 `computer.commands` 执行。
 
 ---
 
@@ -169,7 +169,7 @@ opendive/
     │   └── vfs.rs             # 本地沙箱 VFS、原子 VFSPatch 补丁引擎、任务与反馈归档
     ├── net/
     │   ├── lora.rs            # 可选自定义网关健康检查与桥接支持
-    │   ├── rtc.rs             # 官方 SkydiveRTC.dll 与原生 Rust WebRTC 封装
+    │   ├── rtc.rs             # 基于 webrtc-rs 的 WebRTC 会话（直连与 TURN 中继）
     │   ├── sub2api.rs         # 平台接入：配置解析、地址/Key 校验、建连与错误提示
     │   └── signaling.rs       # rustls HTTP/2 信令客户端、快速故障切换与完整扩展能力声明
     ├── media/
@@ -203,14 +203,15 @@ opendive/
 ### 平台支持（Platform Support）
 
 - **当前支持**：**仅支持 Windows（Windows 10 / 11 x64）**。
-- **暂不支持**：**macOS 与 Linux 客户端尚未支持**。当前桌面采集、音频输入、键鼠注入、透明置顶浮窗均直接调用 Win32 API，且 WebRTC 运行时依赖 Windows 平台的 `SkydiveRTC.dll`；核心 Rust 业务逻辑与 Skydive 协议层已按模块清晰解耦，保留了未来接入跨平台媒体/输入后端的扩展空间。
+- **暂不支持**：**macOS 与 Linux 客户端尚未支持**。当前桌面采集、音频输入、键鼠注入、透明置顶浮窗均直接调用 Win32 API；核心 Rust 业务逻辑与 Skydive 协议层已按模块清晰解耦，保留了未来接入跨平台媒体/输入后端的扩展空间。
 
 ### 运行环境要求（Requirements）
 
 1. **操作系统**：Windows 10 / 11（64 位 x64）。
 2. **平台接入**：一个提供 `POST /realtime/sd` 的 sub2api 平台地址及其 API Key。
-3. **WebRTC 运行时**：已安装 OpenAI Codex 桌面版（程序会自动通过 `Get-AppxPackage OpenAI.Codex` 定位 `SkydiveRTC.dll`，也可手动设置 `SKYDIVE_RTC_DIR` 或将相关 DLL 放在可执行文件同目录）。
-4. **FFmpeg**：系统 `PATH` 中包含 `ffmpeg.exe`，或将其放在可执行文件同目录，或通过 `FFMPEG_PATH` 环境变量指定路径。
+3. **FFmpeg**：系统 `PATH` 中包含 `ffmpeg.exe`，或将其放在可执行文件同目录，或通过 `FFMPEG_PATH` 环境变量指定路径。
+
+WebRTC 已内置，无需安装 OpenAI Codex 桌面版。连接平台时音视频只走 UDP，请在防火墙和代理中放行出站 UDP。
 
 ---
 
@@ -228,7 +229,7 @@ opendive/
 
 ## 从源码编译与测试
 
-已在 Rust `stable-x86_64-pc-windows-gnu`（MinGW-w64）工具链下完成验证（同样支持 MSVC 工具链）：
+已在 Rust `stable-x86_64-pc-windows-msvc` 工具链下完成验证。编译内置的 Opus 编码器还需要 Visual Studio C++ 生成工具，以及 `PATH` 中的 CMake；安装了 CMake 组件的 Visual Studio，其「x64 Native Tools Command Prompt」已同时提供两者。
 
 ```powershell
 # 代码格式与静态检查（零警告）
@@ -337,7 +338,6 @@ python scripts\e2e_workbench.py
 
 ## 常见问题排查
 
-- **提示找不到 `SkydiveRTC.dll`**：请确认已安装 OpenAI Codex 桌面版，或设置环境变量 `SKYDIVE_RTC_DIR` 指向包含 `SkydiveRTC.dll` 的目录。
 - **提示找不到 `ffmpeg.exe`**：安装 FFmpeg（如 `winget install Gyan.FFmpeg`）并确保其在 `PATH` 中，或设置 `FFMPEG_PATH`。
 - **提示 API Key 无效、余额不足或平台繁忙**：见上文「错误提示」表；服务端返回的原始错误信息记录在日志里。
 - **提示“音视频通道不通”**：建连请求已成功但 UDP 不通，请关闭代理的 TUN 模式，或在防火墙放行出站 UDP。
@@ -354,4 +354,4 @@ python scripts\e2e_workbench.py
 ## 免责声明与许可
 
 - 本项目为社区独立开发的第三方实验性客户端，与 OpenAI 无任何官方关联；请仅在本人合法授权的账号与设备上使用，并遵守所接入平台及 OpenAI 的服务条款。
-- 本项目基于 [MIT License](LICENSE) 开源；内嵌的开源字体（**Inter v4.1** 与 **JetBrains Mono**）遵循 **SIL Open Font License 1.1**（见 [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)）。
+- 本项目基于 [MIT License](LICENSE) 开源；内嵌的开源字体（**Inter v4.1** 与 **JetBrains Mono**）遵循 **SIL Open Font License 1.1**（见 [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)）。其他第三方许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
