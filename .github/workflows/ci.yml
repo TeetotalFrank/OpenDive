@@ -46,13 +46,13 @@ jobs:
 
       - name: Smoke-verify compiled release executable
         run: |
-          $exe = ".\target\release\opendive.exe"
+          $exe = ".\target\release\MohangDive.exe"
           if (-not (Test-Path $exe)) { throw "Missing release binary: $exe" }
           & $exe --help
-          if ($LASTEXITCODE -ne 0) { throw "opendive.exe --help exited with $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "MohangDive.exe --help exited with $LASTEXITCODE" }
           $shot = Join-Path $env:RUNNER_TEMP "ci_audit_modal_smoke.png"
           & $exe --preview-theme dark --preview-audit-screenshot $shot
-          if ($LASTEXITCODE -ne 0) { throw "opendive.exe audit preview exited with $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "MohangDive.exe audit preview exited with $LASTEXITCODE" }
           if (-not (Test-Path $shot) -or (Get-Item $shot).Length -lt 10000) {
             throw "Audit modal preview PNG was not rendered properly"
           }
@@ -62,7 +62,7 @@ jobs:
       - name: Upload CI build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: opendive-windows-x64-ci
-          path: target/release/opendive.exe
+          name: mohangdive-windows-x64-ci
+          path: target/release/MohangDive.exe
           retention-days: 7
           if-no-files-found: error

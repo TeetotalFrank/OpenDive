@@ -199,7 +199,7 @@ impl OverlayController {
         if !self.thread_started.swap(true, Ordering::AcqRel) {
             let me = self.clone();
             let _ = std::thread::Builder::new()
-                .name("opendive-overlay".to_string())
+                .name("mohangdive-overlay".to_string())
                 .spawn(move || run_overlay_loop(me));
         }
     }
@@ -710,7 +710,7 @@ unsafe extern "system" fn overlay_wnd_proc(
 fn run_overlay_loop(ctrl: Arc<OverlayController>) {
     unsafe {
         let hinst = win32::GetModuleHandleW(ptr::null());
-        let cls = win32::wide("OpenDiveAnnotationOverlay");
+        let cls = win32::wide("MohangDiveAnnotationOverlay");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: 0,
@@ -729,7 +729,7 @@ fn run_overlay_loop(ctrl: Arc<OverlayController>) {
 
         let scr_w = win32::GetSystemMetrics(win32::SM_CXSCREEN).max(800);
         let scr_h = win32::GetSystemMetrics(win32::SM_CYSCREEN).max(600);
-        let title = win32::wide("OpenDive Annotations");
+        let title = win32::wide("MohangDive Annotations");
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_TOPMOST
                 | win32::WS_EX_LAYERED

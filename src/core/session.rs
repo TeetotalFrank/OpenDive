@@ -1,10 +1,10 @@
-//! Async session orchestrator tying together Multi-Account CPA/Codex Pool (with auto-refresh & failover)
+//! Async session orchestrator tying together the sub2api platform bootstrap
 //! -> SkydiveRTC -> rustls Signaling -> Live Video/Audio Streaming -> Serial computer.commands Executor
 //! -> Closed-loop NTP feedback.
 
-use crate::core::accounts::{refresh_oauth_token, SharedAppState, StoredAccount};
+use crate::core::logx;
 use crate::core::recorder::{SessionMeta, SessionRecorder};
-use crate::core::{auth, logx};
+use crate::core::settings::SharedAppState;
 use crate::input::{
     build_command_results_json, now_ntp_ms, snapshot_desktop_context,
     CommandAccumulator, CommandExecutor, CommandResult, ReadyCommand,
@@ -17,6 +17,7 @@ use crate::media::source_roi::RoiAuthority;
 use crate::net::lora;
 use crate::net::rtc::{RtcEvent, RtcPeer, RtcStats};
 use crate::net::signaling::{self, SignalingError};
+use crate::net::sub2api;
 use crate::platform::win32;
 use serde_json::{json, Value};
 use std::collections::VecDeque;
@@ -92,7 +93,7 @@ impl Default for SessionConfig {
             proxy_override: None,
             debug_mode: false,
             debug_dir: None,
-            backend_mode: "openai_skydive".to_string(),
+            backend_mode: "platform".to_string(),
             lora_endpoint: None,
             lora_api_key: None,
             lora_max_steps: 20,
@@ -258,72 +259,44 @@ pub async fn run_session(
     emit(UiEvent::Connecting(if is_custom_webrtc {
         "Preparing native WebRTC…".to_string()
     } else {
-        "Loading account pool…".to_string()
+        "Connecting to platform…".to_string()
     }));
     shared_state.set_live_status("Connecting", None, None);
 
-    // Pull candidate accounts from the managed pool (only needed for official OpenAI Skydive)
-    let (candidates, auto_refresh, proxy_override, custom_rtc_ep, custom_rtc_key): (
-        Vec<StoredAccount>,
-        bool,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-    ) = {
-        let mut store = shared_state.store.lock().unwrap();
-        let settings = store.settings();
-        let list = if is_custom_webrtc {
-            Vec::new()
-        } else {
-            store.select_candidates()
-        };
-        let px = cfg.proxy_override.clone().or(settings.proxy_override);
-        let ep = cfg.lora_endpoint.clone().or(settings.lora_endpoint);
-        let key = cfg.lora_api_key.clone().or(settings.lora_api_key);
-        (list, settings.auto_refresh, px, ep, key)
-    };
-
-    let fallback_auth = if is_custom_webrtc {
-        if custom_rtc_ep
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .is_none()
-        {
-            let msg = "请在管理面板填写自建 WebRTC 服务地址（例如 https://xxx.trycloudflare.com）".to_string();
-            logx::error("RTC", &msg);
-            emit(UiEvent::Error(msg.clone()));
-            shared_state.set_live_status("Error", None, None);
-            summary.error = Some(msg);
-            return summary;
-        }
+    let settings = shared_state.store.lock().unwrap().settings();
+    // 平台配置在采集与建连之前校验，缺 Key 或地址不合法时直接提示
+    let platform = if is_custom_webrtc {
         None
-    } else if candidates.is_empty() {
-        match auth::load_codex_auth() {
-            Ok(a) => {
-                if a.is_expiring_soon(30) {
-                    logx::warn("AUTH", "Codex token appears expired or expiring soon");
-                }
-                logx::info(
-                    "AUTH",
-                    &format!(
-                        "Loaded ~/.codex/auth.json fallback (plan={:?})",
-                        a.plan_type.as_deref().unwrap_or("unknown")
-                    ),
-                );
-                Some(a)
-            }
+    } else {
+        match sub2api::resolve(&settings) {
+            Ok(p) => Some(p),
             Err(e) => {
-                logx::error("AUTH", &e);
+                logx::error("APP", &e);
                 emit(UiEvent::Error(e.clone()));
                 shared_state.set_live_status("Error", None, None);
                 summary.error = Some(e);
                 return summary;
             }
         }
-    } else {
-        None
     };
+    let proxy_override = cfg.proxy_override.clone().or(settings.proxy_override);
+    let custom_rtc_ep = cfg.lora_endpoint.clone().or(settings.lora_endpoint);
+    let custom_rtc_key = cfg.lora_api_key.clone().or(settings.lora_api_key);
+
+    if is_custom_webrtc
+        && custom_rtc_ep
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_none()
+    {
+        let msg = "请在管理面板填写自建 WebRTC 服务地址（例如 https://xxx.trycloudflare.com）".to_string();
+        logx::error("RTC", &msg);
+        emit(UiEvent::Error(msg.clone()));
+        shared_state.set_live_status("Error", None, None);
+        summary.error = Some(msg);
+        return summary;
+    }
 
     // Optional target window lookup (for automated isolated-desktop tests)
     let (target_hwnd, src_ox, src_oy, src_w, src_h) = if let Some(ref title) = cfg.window_title {
@@ -412,7 +385,7 @@ pub async fn run_session(
     };
 
     emit(UiEvent::Connecting("Starting WebRTC…".to_string()));
-    let mut rust_custom=is_custom_webrtc && custom_rtc_key.as_deref().is_some_and(|k|!k.trim().is_empty()) && custom_rtc_ep.as_deref().is_some_and(|e|!e.trim().to_ascii_lowercase().starts_with("http://")) && std::env::var("OPENDIVE_CUSTOM_RTC_BACKEND").ok().as_deref()!=Some("legacy-dll");
+    let mut rust_custom=is_custom_webrtc && custom_rtc_key.as_deref().is_some_and(|k|!k.trim().is_empty()) && custom_rtc_ep.as_deref().is_some_and(|e|!e.trim().to_ascii_lowercase().starts_with("http://")) && std::env::var("MOHANGDIVE_CUSTOM_RTC_BACKEND").ok().as_deref()!=Some("legacy-dll");
     let mut native_signal=None;
     let pair=if rust_custom {
         emit(UiEvent::Connecting("Authorizing relay transport…".to_string()));
@@ -479,7 +452,7 @@ pub async fn run_session(
         return summary;
     }
 
-    // Signaling: either custom native WebRTC `/realtime/sd` or OpenAI Codex multi-account pool
+    // Signaling: either custom native WebRTC `/realtime/sd` or the sub2api platform
     let mut fresh_signaling_recovered=false;
     let (answer, active_acct_label) = if is_custom_webrtc {
         let ep = custom_rtc_ep.as_deref().unwrap_or_default();
@@ -523,10 +496,12 @@ pub async fn run_session(
                 return summary;
             }
         }
-    } else if let Some(fb) = fallback_auth {
-        emit(UiEvent::Connecting("Connecting to Skydive…".to_string()));
-        match signaling::exchange_offer(
-            &fb,
+    } else {
+        let platform = platform.expect("platform config resolved for platform backend");
+        let label = platform.host_label();
+        shared_state.set_live_status("Connecting", Some(label.clone()), None);
+        match sub2api::exchange_offer(
+            &platform,
             &cfg.prompt,
             &offer_sdp,
             &cfg.model,
@@ -535,173 +510,12 @@ pub async fn run_session(
         )
         .await
         {
-            Ok(ans) => (
-                ans,
-                fb.email
-                    .or(fb.plan_type)
-                    .unwrap_or_else(|| "codex-auth".to_string()),
-            ),
-            Err(e) => {
-                let msg = e.message().to_string();
+            Ok(ans) => (ans, label),
+            Err(msg) => {
                 logx::error("HTTP", &msg);
                 emit(UiEvent::Error(msg.clone()));
                 shared_state.set_live_status("Error", None, None);
                 summary.error = Some(msg);
-                return summary;
-            }
-        }
-    } else {
-        let mut chosen_ans = None;
-        let mut chosen_label = String::new();
-        let mut last_err = "No enabled accounts available".to_string();
-        let total = candidates.len();
-
-        for (idx, mut acct) in candidates.into_iter().enumerate() {
-            if stop_flag.load(Ordering::Relaxed) {
-                emit(UiEvent::Finished("Cancelled".to_string()));
-                shared_state.set_live_status("Idle", None, None);
-                return summary;
-            }
-            let label = acct.display_name();
-            let now = auth::now_unix_secs();
-
-            // Proactive OAuth refresh if token is expired or empty and refresh_token is available
-            if auto_refresh && (acct.access_token.is_empty() || acct.is_expired(now)) {
-                if let Some(ref rt) = acct.refresh_token.clone() {
-                    emit(UiEvent::Connecting(format!("Refreshing {}…", label)));
-                    match refresh_oauth_token(rt, proxy_override.as_deref()).await {
-                        Ok((new_at, new_rt, new_id)) => {
-                            if let Ok(mut store) = shared_state.store.lock() {
-                                if let Ok(updated) =
-                                    store.apply_refreshed_tokens(&acct.id, new_at, new_rt, new_id)
-                                {
-                                    acct = updated;
-                                }
-                            }
-                        }
-                        Err(re) => {
-                            logx::warn(
-                                "ACCT",
-                                &format!("Pre-refresh failed for {}: {}", label, re),
-                            );
-                            if let Ok(mut store) = shared_state.store.lock() {
-                                store.mark_error(&acct.id, &re);
-                            }
-                        }
-                    }
-                }
-            }
-
-            if acct.access_token.is_empty() {
-                last_err = format!("Account {} has no usable access_token", label);
-                continue;
-            }
-
-            let step_msg = if total > 1 {
-                format!("Connecting ({}/{}: {})…", idx + 1, total, label)
-            } else {
-                format!("Connecting ({})…", label)
-            };
-            emit(UiEvent::Connecting(step_msg));
-            shared_state.set_live_status("Connecting", Some(label.clone()), None);
-
-            let codex_auth = acct.to_codex_auth();
-            match signaling::exchange_offer(
-                &codex_auth,
-                &cfg.prompt,
-                &offer_sdp,
-                &cfg.model,
-                &cfg.reasoning,
-                proxy_override.as_deref(),
-            )
-            .await
-            {
-                Ok(ans) => {
-                    if let Ok(mut store) = shared_state.store.lock() {
-                        store.mark_used(&acct.id);
-                    }
-                    chosen_ans = Some(ans);
-                    chosen_label = label;
-                    break;
-                }
-                Err(SignalingError::AuthExpired(msg)) => {
-                    logx::warn("ACCT", &format!("{} returned 401: {}", label, msg));
-                    // Reactive OAuth refresh retry once on 401
-                    let mut retry_ok = None;
-                    if auto_refresh {
-                        if let Some(ref rt) = acct.refresh_token.clone() {
-                            emit(UiEvent::Connecting(format!("Refreshing {}…", label)));
-                            match refresh_oauth_token(rt, proxy_override.as_deref()).await {
-                                Ok((new_at, new_rt, new_id)) => {
-                                    if let Ok(mut store) = shared_state.store.lock() {
-                                        if let Ok(updated) = store.apply_refreshed_tokens(
-                                            &acct.id, new_at, new_rt, new_id,
-                                        ) {
-                                            acct = updated;
-                                        }
-                                    }
-                                    if let Ok(ans2) = signaling::exchange_offer(
-                                        &acct.to_codex_auth(),
-                                        &cfg.prompt,
-                                        &offer_sdp,
-                                        &cfg.model,
-                                        &cfg.reasoning,
-                                        proxy_override.as_deref(),
-                                    )
-                                    .await
-                                    {
-                                        retry_ok = Some(ans2);
-                                    }
-                                }
-                                Err(re) => {
-                                    logx::warn(
-                                        "ACCT",
-                                        &format!("401 refresh failed for {}: {}", label, re),
-                                    );
-                                }
-                            }
-                        }
-                    }
-                    if let Some(ans2) = retry_ok {
-                        if let Ok(mut store) = shared_state.store.lock() {
-                            store.mark_used(&acct.id);
-                        }
-                        chosen_ans = Some(ans2);
-                        chosen_label = label;
-                        break;
-                    }
-                    if let Ok(mut store) = shared_state.store.lock() {
-                        store.mark_error(&acct.id, &msg);
-                    }
-                    last_err = msg;
-                }
-                Err(SignalingError::RateLimited(msg)) => {
-                    logx::warn(
-                        "ACCT",
-                        &format!("{} hit HTTP 429; cooling down & failing over", label),
-                    );
-                    if let Ok(mut store) = shared_state.store.lock() {
-                        store.mark_rate_limited(&acct.id, &msg);
-                    }
-                    last_err = msg;
-                }
-                Err(SignalingError::Other(msg)) => {
-                    logx::error("HTTP", &msg);
-                    if let Ok(mut store) = shared_state.store.lock() {
-                        store.mark_error(&acct.id, &msg);
-                    }
-                    last_err = msg;
-                    break;
-                }
-            }
-        }
-
-        match chosen_ans {
-            Some(ans) => (ans, chosen_label),
-            None => {
-                emit(UiEvent::Error(last_err.clone()));
-                shared_state.set_live_status("Error", None, None);
-                summary.error = Some(last_err);
                 return summary;
             }
         }
@@ -713,7 +527,7 @@ pub async fn run_session(
             "signaling.answer",
             json!({
                 "session_id": answer.session_id,
-                "account": active_acct_label,
+                "backend": active_acct_label,
                 "sdp_bytes": answer.sdp.len(),
             }),
         );
@@ -733,7 +547,7 @@ pub async fn run_session(
         return summary;
     }
 
-    // Wait for WebRTC DataChannel session.created (up to 12s)
+    // Wait for WebRTC DataChannel session.created (platform: 8s, custom: 12s)
     let mut session_id = answer.session_id.clone();
     let mut session_created = false;
     let mut epoch_protocol=false;
@@ -744,7 +558,12 @@ pub async fn run_session(
     let mut ready_ack_seen=false;
     let mut frame_authority=None;
     let mut roi_authority=None;
-    let deadline_sc = Instant::now() + Duration::from_secs(12);
+    let deadline_sc = Instant::now()
+        + if is_custom_webrtc {
+            Duration::from_secs(12)
+        } else {
+            sub2api::SESSION_CREATED_TIMEOUT
+        };
     while !session_created && Instant::now() < deadline_sc && !stop_flag.load(Ordering::Relaxed) {
         match tokio::time::timeout(Duration::from_millis(100), rtc_rx.recv()).await {
             Ok(Some(RtcEvent::DataMessage(txt))) => {
@@ -803,7 +622,7 @@ pub async fn run_session(
                             logx::info(
                                 "RTC",
                                 &format!(
-                                    "session.created id={} (account={})",
+                                    "session.created id={} (backend={})",
                                     session_id.as_deref().unwrap_or("?"),
                                     active_acct_label
                                 ),
@@ -827,8 +646,12 @@ pub async fn run_session(
                 }
             }
             Ok(Some(RtcEvent::DataChannelClosed)) | Ok(None) => {
-                let msg = "WebRTC channel closed before session.created".to_string();
-                logx::error("RTC", &msg);
+                logx::error("RTC", "WebRTC channel closed before session.created");
+                let msg = if is_custom_webrtc {
+                    "WebRTC channel closed before session.created".to_string()
+                } else {
+                    sub2api::MSG_LOST.to_string()
+                };
                 emit(UiEvent::Error(msg.clone()));
                 shared_state.set_live_status("Error", Some(active_acct_label), None);
                 summary.error = Some(msg);
@@ -837,9 +660,18 @@ pub async fn run_session(
             Err(_) => {}
         }
     }
+    if !session_created && stop_flag.load(Ordering::Relaxed) {
+        emit(UiEvent::Finished("Cancelled".to_string()));
+        shared_state.set_live_status("Idle", None, None);
+        return summary;
+    }
     if !session_created {
-        let msg = "Timed out waiting for session.created".to_string();
-        logx::error("RTC", &msg);
+        logx::error("RTC", "Timed out waiting for session.created");
+        let msg = if is_custom_webrtc {
+            "Timed out waiting for session.created".to_string()
+        } else {
+            sub2api::MSG_MEDIA_BLOCKED.to_string()
+        };
         emit(UiEvent::Error(msg.clone()));
         shared_state.set_live_status("Error", Some(active_acct_label), None);
         summary.error = Some(msg);

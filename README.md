@@ -1,4 +1,4 @@
-# OpenDive
+# MohangDive
 
 [![GitHub](https://img.shields.io/badge/GitHub-MARYCOMPLEX%2FOpenDive-181717.svg?logo=github)](https://github.com/MARYCOMPLEX/OpenDive)
 [![CI](https://github.com/MARYCOMPLEX/OpenDive/actions/workflows/ci.yml/badge.svg)](https://github.com/MARYCOMPLEX/OpenDive/actions/workflows/ci.yml)
@@ -10,7 +10,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**OpenDive** (binary: `opendive.exe`) is a high-performance **Windows desktop** alternative client written in pure Rust for the OpenAI Skydive real-time screen-vision and voice computer-use protocol. It achieves full feature parity with official `Skydive.exe` — including **native High-Risk Operation Audit Modals** (`confirm` ClickPause + target reticle ring, Guardian safety approval, and local high-risk action guard), **full-screen `DrawingScene` / `RasterInk` overlays**, **interactive `.skydivecanvas` windows**, **local sandboxed VFS & `TaskNotes` / `Feedback` popups**, **bundled open-source Apple-like typography** (**Inter v4.1** + **Noto Sans SC** + **JetBrains Mono**), and a built-in **CPA-compatible multi-account pool & "Skydive Flight Deck" Web Control Center**.
+**MohangDive** (binary: `MohangDive.exe`, repository: OpenDive) is a high-performance **Windows desktop** client written in pure Rust for the Skydive real-time screen-vision and voice computer-use protocol. It achieves full feature parity with official `Skydive.exe` — including **native High-Risk Operation Audit Modals** (`confirm` ClickPause + target reticle ring, Guardian safety approval, and local high-risk action guard), **full-screen `DrawingScene` / `RasterInk` overlays**, **interactive `.skydivecanvas` windows**, **local sandboxed VFS & `TaskNotes` / `Feedback` popups**, **bundled open-source Apple-like typography** (**Inter v4.1** + **Noto Sans SC** + **JetBrains Mono**), and a built-in **"Skydive Flight Deck" Web Control Center**. It connects through a sub2api platform with just a platform URL and API key.
 
 ---
 
@@ -18,7 +18,7 @@
 
 ### Web Control Center — Skydive Flight Deck
 <p align="center">
-  <img src="docs/screenshots/panel-dark-audit.png" alt="OpenDive Skydive Flight Deck Web Control Center" width="96%" />
+  <img src="docs/screenshots/panel-dark-audit.png" alt="MohangDive Skydive Flight Deck Web Control Center" width="96%" />
 </p>
 
 ### Native High-Risk Operation Audit Modals (Dark Obsidian & Light Porcelain)
@@ -54,10 +54,10 @@
 </table>
 
 > **Platform Support**  
-> **OpenDive currently supports Windows (Windows 10 / 11 x64) only.** macOS and Linux clients are not supported yet, because desktop capture, mouse/keyboard injection, and always-on-top floating pill rendering rely directly on native Win32 APIs (GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`), and the WebRTC media layer depends on the Windows `SkydiveRTC.dll`. Core Rust modules (multi-account pool, signaling, `computer.commands` aggregator, and local Web panel) are kept platform-decoupled for future cross-platform backends.
+> **MohangDive currently supports Windows (Windows 10 / 11 x64) only.** macOS and Linux clients are not supported yet, because desktop capture, mouse/keyboard injection, and always-on-top floating pill rendering rely directly on native Win32 APIs (GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`), and the WebRTC media layer depends on the Windows `SkydiveRTC.dll`. Core Rust modules (platform access, signaling, `computer.commands` aggregator, and local Web panel) are kept platform-decoupled for future cross-platform backends.
 
-> **Why OpenDive?**  
-> The official Windows `Skydive.exe` has several known networking issues: it strips proxy environment variables on startup, its `FoundationNetworking` + Windows Schannel stack ignores system proxies and frequently fails TLS renegotiation under proxy/TUN setups, it has no retry logic and swallows errors behind a generic `Couldn't connect to Skydive` message, and it writes no local diagnostic logs. OpenDive rewrites the signaling layer and interactive client on top of `rustls` + `HTTP/2`, so Skydive runs reliably with low latency in any network environment where Codex works.
+> **Why MohangDive?**  
+> The official Windows `Skydive.exe` has several known networking issues: it strips proxy environment variables on startup, its `FoundationNetworking` + Windows Schannel stack ignores system proxies and frequently fails TLS renegotiation under proxy/TUN setups, it has no retry logic and swallows errors behind a generic `Couldn't connect to Skydive` message, and it writes no local diagnostic logs. MohangDive rewrites the signaling layer and interactive client on top of `rustls` + `HTTP/2`, so sessions connect reliably with low latency behind proxies and TUN setups.
 
 ---
 
@@ -73,69 +73,72 @@
   - **Local Sandboxed VFS, `VFSPatch` & Native Popups**: Manages `preferences.md`, `memory.md`, and `task<N>/notes.md` with atomic `*** Begin Patch` patching, `task.activate` / `task.dismiss` / `task.finish` lifecycle, `computer.label.updated`, `tool.call` → `tool.result.submit`, native always-on-top **TaskNotes** editor popup, **Feedback** diagnostics popup, context menu, system tray, global launcher hotkey (`Ctrl+Alt+Space`), and synthesized chime feedback.
 - **Dual-Theme Glassmorphism & Bundled Open-Source Apple-Like Typography**
   - Pure Rust 2D SDF premultiplied-ARGB frosted glass rendering (`UpdateLayeredWindow`) in **Midnight Obsidian (Dark)** and **Porcelain Mist (Light)** themes with an animated 6-petal Skydive Blossom orb, bottom `SubmissionGlow`, inline reasoning effort chip (`Low`/`Med`/`High`/`XHi`), 4-bar voice waveform, and automatic `WDA_EXCLUDEFROMCAPTURE` capture exclusion.
-  - Bundles SIL OFL 1.1 **Inter v4.1** (open-source counterpart to Apple SF Pro) and **JetBrains Mono** directly inside `opendive.exe` via Win32 `AddFontMemResourceEx` and local `/assets/fonts/` routes, paired with baseline-aligned **Noto Sans SC** (PingFang-like open-source CJK) for 100% offline macOS-grade typography.
-- **Built-in Local Web Control Center ("Skydive Flight Deck" & CPA Multi-Account Pool)**
-  - Pure Rust embedded server listening on `http://127.0.0.1:17891` with 6 tabs: Overview & High-Risk Audit, CPA Account Pool, VFS Memory & Task Notes, Canvas & Screen Annotations, Safety Policy & Settings, and Feedback & Diagnostic Logs.
-  - Supports CPA (`CLIProxyAPI`) flat `codex-*.json`, Codex CLI `~/.codex/auth.json`, nested `agent_identity`, JSON arrays / NDJSON paste, drag-and-drop upload, one-click local scan, multi-workspace isolation by `account_id`, live **5-hour / 7-day** quota bars, automatic OAuth refresh, and `failover` / `round_robin` / `pinned` routing.
+  - Bundles SIL OFL 1.1 **Inter v4.1** (open-source counterpart to Apple SF Pro) and **JetBrains Mono** directly inside `MohangDive.exe` via Win32 `AddFontMemResourceEx` and local `/assets/fonts/` routes, paired with baseline-aligned **Noto Sans SC** (PingFang-like open-source CJK) for 100% offline macOS-grade typography.
+- **Built-in Local Web Control Center ("Skydive Flight Deck")**
+  - Pure Rust embedded server listening on `http://127.0.0.1:17891` with 6 tabs: Overview & High-Risk Audit, Platform, VFS Memory & Task Notes, Canvas & Screen Annotations, Safety Policy & Settings, and Feedback & Diagnostic Logs.
+  - Set the sub2api platform URL and API key in the panel; the key is only ever shown masked.
 - **Reliable `rustls` HTTP/2 Signaling & Low-Latency Real-Time A/V**
   - Automatically reads `HTTPS_PROXY` / `ALL_PROXY` / `HTTP_PROXY` and Windows WinINet proxy settings with IPv4 direct binding, 150 ms local proxy probing, 3.5 s fast failover, and automatic `Bearer` token redaction.
   - Native Win32 GDI / `PrintWindow` capture → zero-latency H.264 + 48 kHz mono PCM16 FIFO `WaveIn` / WASAPI audio → `SkydiveRTC.dll` / native Rust WebRTC transport, with full RTCP PLI, `inspect` fences, and streaming `computer.commands` execution.
 
 ---
 
-## Local Web Panel & Multi-Account Pool
+## sub2api Platform Access
 
-OpenDive embeds a self-contained single-page Web management panel at `http://127.0.0.1:17891`. Open or launch it using any of the following methods:
+MohangDive needs only two things to connect: a **platform URL** and an **API key**. The sub2api deployment must expose `POST /realtime/sd`. The client holds only the platform API key and never touches upstream accounts.
 
-- **From the Floating Pill**: Click the **sliders settings icon** on the right side of the pill, or **right-click** any blank area on the pill, to open the panel in your default browser.
-- **From the Command Line**:
-  - `opendive.exe --panel`: Starts the floating pill and automatically opens the panel in your browser.
-  - `opendive.exe --panel-only`: Runs only the local Web panel (no floating pill). Combine with `--panel` to auto-open the browser.
-  - `opendive.exe --panel-port <PORT>`: Sets a custom local port (default: `17891`; automatically falls back to a free loopback port if busy).
+The bootstrap runs over HTTPS; video, audio and commands run over UDP. Both must be reachable.
 
-### 1. Import Sources & Credential Formats
+### Configuration
 
-On first launch, if the local account pool is empty, OpenDive silently checks `~/.codex/auth.json` and initializes the default account. Afterwards, you can batch-import credentials in any of the following formats from the panel:
+URL and key are each resolved as environment variable → `settings.json` → default.
 
-| Format / Source | Structure & Details |
+| Setting | `settings.json` field | Environment variable | Default |
+| --- | --- | --- | --- |
+| Platform URL | `platform_url` | `MOHANGDIVE_PLATFORM_URL` | `https://mohang.cc` |
+| API key | `platform_api_key` | `MOHANGDIVE_PLATFORM_KEY` | none, required |
+| Model | `model` | none | `sd-fast` |
+| Reasoning effort | `reasoning` | none | `low` |
+| Proxy | `proxy_override` | none | auto-detect; `direct` forces a direct connection |
+
+`settings.json` lives in `%APPDATA%\MohangDive\` (or `MOHANGDIVE_HOME`). You can also enter the key in the floating pill (click the sliders icon, paste, press Enter) or on the **Platform** tab of the Web panel.
+
+- The URL must be `https`; `http` is allowed only for `127.0.0.1`, `localhost` and `[::1]`.
+- A trailing `/` or `/v1` is stripped. Credentials, query strings and `#` are rejected.
+- The API key may contain only visible ASCII characters, with no inner spaces.
+- The API key is stored in plain text in `settings.json`; do not share that file.
+
+### Connection behaviour
+
+- One request per session, authenticated with `Authorization: Bearer <platform API key>`.
+- 30 s timeout, 1 MiB response limit, redirects are not followed.
+- Another network route is tried only when the platform cannot be reached; a request that was sent and then timed out or broke is not retried, to avoid creating duplicate sessions.
+- `session.created` must arrive within 8 s after the answer is applied.
+
+### Error messages (shown in Chinese)
+
+| Status | Meaning |
 | --- | --- |
-| **CLIProxyAPI (CPA) flat format** | `codex-*.json` with `type: "codex"` (also accepts `openai` / `chatgpt` / `skydive`) and top-level `access_token`, `refresh_token`, `account_id`, `email`, etc. |
-| **Official Codex CLI nested format** | `~/.codex/auth.json` with `access_token`, `refresh_token`, `id_token`, and `account_id` nested under `tokens` |
-| **CPA `agent_identity` nested format** | Nested structure containing `agent_identity` and `tokens` objects |
-| **Batch collections** | JSON arrays (`[...]`), wrapper objects (`{"accounts": [...]}` / `{"items": [...]}`), and **NDJSON** (one JSON object per line) |
-| **Multi-file drag & drop / picker** | Drag multiple `.json` files onto the upload zone, select multiple files, or paste directly into the text box |
-| **One-click local scan** | Scans `~/.codex/auth.json` and `~/.cli-proxy-api/*.json`, or any custom directory/file path entered in the panel (automatically skips non-Codex providers such as `claude` / `gemini`) |
+| 401 | Invalid platform API key; enter it again |
+| 402 | Insufficient platform balance |
+| 403 | Access denied: insufficient balance or group not enabled |
+| 404 | Wrong platform URL, or the feature is not enabled |
+| 429 | Platform busy or concurrency limit reached |
+| 503 | Realtime session service unavailable |
+| other 5xx | The platform failed to reach its upstream |
+| other | Request not accepted; see the log |
 
-### 2. Multi-Workspace Isolation
+### Local Web Panel
 
-- The pool deduplicates primarily by **`account_id`** (plus `chatgpt_account_id` / JWT claim account IDs): when a single email belongs to multiple Teams or Workspaces with distinct `account_id` values, they are stored as separate entries without overwriting each other.
-- Only when either credential lacks an `account_id` does it fall back to matching by `email` (case-insensitive) or identical `access_token`.
+Served at `http://127.0.0.1:17891`. Right-click the pill and open the Web console, or use the command line:
 
-### 3. Live 5h / 7d Quota Monitoring & Auto OAuth Refresh
+- `MohangDive.exe --panel`: start the pill and open the panel in the browser.
+- `MohangDive.exe --panel-only`: run only the panel.
+- `MohangDive.exe --panel-port <PORT>`: custom port (default `17891`, falls back to a free loopback port).
 
-- **Live Quota Query (`wham/usage`)**: Query a single account or all enabled accounts via `GET https://chatgpt.com/backend-api/wham/usage` to display **5-hour (Primary) and 7-day (Secondary) utilization bars, reset countdowns, plan tier, and limit status (`limit_reached` / `allowed`)**.
-- **Automatic OAuth Token Refresh (with `refresh_token` Rotation)**: When auto-refresh is enabled and an account has a `refresh_token`, OpenDive exchanges it via `https://auth.openai.com/oauth/token` for a fresh `access_token`, persists the rotated `refresh_token` and `id_token`, and updates the JWT expiry timestamp:
-  - **Proactive pre-session refresh**: Refreshes automatically when `access_token` is empty or expires within 30 seconds.
-  - **Reactive HTTP 401 refresh**: Automatically refreshes and immediately retries once when signaling or quota queries return `HTTP 401`.
+The panel binds to `127.0.0.1` only, validates the `Host` / `Origin` headers, and never returns the plaintext API key.
 
-### 4. Routing & Rotation Modes
-
-Hot-switch between the following three modes under **Session & Network Settings** in the Web panel (persisted to `%APPDATA%\OpenDive\settings.json` and applied to new sessions immediately):
-
-| Mode | Routing & Failover Behavior |
-| --- | --- |
-| **`failover` (default)** | Prefers the designated default account, keeping remaining healthy enabled accounts as ordered backups. On **`HTTP 429`**, places the rate-limited account into a **15-minute cooldown** and fails over seamlessly to the next healthy account. On **`HTTP 401`**, attempts auto OAuth refresh and retry before failing over. |
-| **`round_robin`** | Maintains a persistent cursor (`rr_cursor`) to cycle through all enabled, healthy (not cooled down, not limit-reached) accounts across sessions, while retaining 429 cooldown and 401 refresh/failover handling. |
-| **`pinned`** | Strictly uses the selected default account (when present and enabled) without switching to other pool accounts (auto OAuth refresh still applies). |
-
-> If every enabled account is currently cooled down or limit-reached, the scheduler falls back to the full list of enabled accounts so connectivity is never completely blocked.
-
-### 5. Local Security & Persistence
-
-- **Loopback-only binding**: Strictly binds to `127.0.0.1` — never listens on `0.0.0.0` or exposes external ports.
-- **DNS rebinding & CSRF protection**: Enforces strict validation on HTTP `Host` (`127.0.0.1[:port]` / `localhost[:port]` only) and `Origin` headers; cross-origin or rebound requests receive `HTTP 403`. All responses include `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY`.
-- **No plaintext tokens in browser responses**: Web API responses (`PublicAccountView`) expose only a masked `token_preview` (first 6 chars + `…` + last 4 chars) and a `has_refresh_token` boolean — plaintext `access_token`, `refresh_token`, and `id_token` values are never sent to the browser or written to logs.
-- **Local storage paths**: Pool data and settings live in `%APPDATA%\OpenDive\` (`accounts.json` and `settings.json`, overridable via `OPENDIVE_HOME`). Removing an account from the panel deletes only OpenDive's local pool entry and never modifies `~/.codex/auth.json` or original CPA files.
+> Upgrading from OpenDive: the data directory is now `%APPDATA%\MohangDive\`; settings, notes and recordings in the old directory are not migrated. The old `%APPDATA%\OpenDive\accounts.json` contains account tokens, is no longer used, and can be deleted.
 
 ---
 
@@ -157,17 +160,17 @@ opendive/
 └── src/
     ├── main.rs                # CLI parser, preview flags & GUI / Headless / Panel-Only entry points
     ├── core/
-    │   ├── accounts.rs        # CPA/Codex multi-account pool, OAuth refresh, quota & AppSettings
-    │   ├── auth.rs            # ~/.codex/auth.json loader and JWT claims parser
     │   ├── logx.rs            # UTF-8 logger with automatic Bearer token redaction
     │   ├── proxy.rs           # Env var and Windows WinINet registry proxy detection
     │   ├── recorder.rs        # Full-lifecycle async Debug recorder (H.264 / WAV / JSONL)
     │   ├── safety.rs          # Three-layer High-Risk Action Audit Engine & ReviewBroker
+    │   ├── settings.rs        # AppSettings, data directory and shared process state
     │   ├── session.rs         # Async session orchestrator (WebRTC / A/V / commands / safety / tools)
     │   └── vfs.rs             # Local sandboxed VFS, atomic VFSPatch applier, tasks & feedback store
     ├── net/
     │   ├── lora.rs            # Optional LoRA / custom gateway health & bridge support
     │   ├── rtc.rs             # SkydiveRTC.dll & native Rust WebRTC transport wrapper
+    │   ├── sub2api.rs         # Platform access: config, URL/key validation, bootstrap & errors
     │   └── signaling.rs       # rustls HTTP/2 signaling client with fast failover & bootstrap extensions
     ├── media/
     │   ├── audio.rs           # 48 kHz mono PCM16 FIFO live microphone streamer
@@ -205,11 +208,9 @@ opendive/
 ### Requirements
 
 1. **OS**: Windows 10 / 11 (64-bit x64).
-2. **Account Credentials** (either or both):
-   - Logged into Codex CLI or Codex Desktop locally with `%USERPROFILE%\.codex\auth.json` (or custom path via `CODEX_HOME`);
-   - Or import **CLIProxyAPI (CPA)** `codex-*.json` / Codex `auth.json` credentials directly in the built-in Web management panel.
-3. **WebRTC Runtime**: OpenAI Codex Desktop installed (OpenDive auto-locates `SkydiveRTC.dll` via `Get-AppxPackage OpenAI.Codex`, or you can set `SKYDIVE_RTC_DIR` / place the DLLs next to `opendive.exe`).
-4. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `opendive.exe`, or specified via `FFMPEG_PATH`.
+2. **Platform access**: a sub2api platform URL that serves `POST /realtime/sd`, plus its API key.
+3. **WebRTC Runtime**: OpenAI Codex Desktop installed (MohangDive auto-locates `SkydiveRTC.dll` via `Get-AppxPackage OpenAI.Codex`, or you can set `SKYDIVE_RTC_DIR` / place the DLLs next to `MohangDive.exe`).
+4. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `MohangDive.exe`, or specified via `FFMPEG_PATH`.
 
 ---
 
@@ -217,8 +218,8 @@ opendive/
 
 No Rust toolchain required — grab the latest CI-built Windows x64 binary directly from **[GitHub Releases](https://github.com/MARYCOMPLEX/OpenDive/releases/latest)**:
 
-1. Download **`opendive-<version>-windows-x64.zip`** (portable bundle) or **`opendive-windows-x64.exe`** (single standalone executable).
-2. Double-click `opendive.exe` to launch the always-on-top floating capsule (click the sliders icon or right-click to open the local Web Flight Deck panel).
+1. Download **`MohangDive-<version>-windows-x64.zip`** (portable bundle) or **`MohangDive-windows-x64.exe`** (single standalone executable).
+2. Double-click `MohangDive.exe` to launch the always-on-top floating capsule (click the sliders icon to enter the platform API key; right-click for tools and the local Web panel).
 3. Verify file integrity optionally via the accompanying `SHA256SUMS.txt`.
 
 > Releases are automatically built, tested, and published by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) on every `v*` tag push.
@@ -241,7 +242,7 @@ cargo test
 cargo build --release
 ```
 
-The release executable is written to `target\release\opendive.exe`.
+The release executable is written to `target\release\MohangDive.exe`.
 
 ---
 
@@ -249,28 +250,29 @@ The release executable is written to `target\release\opendive.exe`.
 
 ### 1. Floating Pill Mode (Default)
 
-Double-click `target\release\opendive.exe`:
+Double-click `target\release\MohangDive.exe`:
 
 | Action | Description |
 | --- | --- |
 | Type a task and press **Enter** (or click the dark round button) | Start a live screen + voice session |
 | Type and press **Enter** while a session is running | Send a live steering instruction (`input.text.append`) |
 | Click the microphone button | Toggle mic / mute (with real-time volume pulse) |
-| Click the sliders icon or right-click the pill | Open the built-in Web management panel (`http://127.0.0.1:17891` by default) |
+| Click the sliders icon | Enter the platform API key: paste, press Enter to save, Esc to cancel |
+| Right-click the pill | Open the menu (includes the Web panel, `http://127.0.0.1:17891` by default) |
 | Press **Esc** | Clear the input box; stop the active session if empty |
 | Drag any blank area of the pill | Reposition the always-on-top floating pill |
 | Click `Retry` | Reconnect with the same task prompt |
-| **Double-click the bottom status bar** | Open the full diagnostic log `opendive.log` in Notepad |
+| **Double-click the bottom status bar** | Open the full diagnostic log `MohangDive.log` in Notepad |
 | Click `×` in the top-right corner | Stop the session and exit |
 
 ### 2. Panel-Only & Headless CLI Mode
 
 ```powershell
 # Run only the local Web management panel and open it in the browser
-.\target\release\opendive.exe --panel-only --panel --panel-port 17891
+.\target\release\MohangDive.exe --panel-only --panel --panel-port 17891
 
 # Run a headless automated task
-.\target\release\opendive.exe --headless --prompt "Open Notepad and type Hello" --timeout 30
+.\target\release\MohangDive.exe --headless --prompt "Open Notepad and type Hello" --timeout 30
 ```
 
 Common flags:
@@ -309,7 +311,7 @@ Enable full-lifecycle recording via `--debug` / `--debug-dir <DIR>`, or by toggl
 
 ```powershell
 # Enable Debug recording from the CLI
-.\target\release\opendive.exe --debug --debug-dir D:\opendive_recordings
+.\target\release\MohangDive.exe --debug --debug-dir D:\mohangdive_recordings
 
 # Losslessly mux the recording into a playable MP4 with audio using FFmpeg
 ffmpeg -r 8 -i video.h264 -i audio.wav -c:v copy -c:a aac -shortest session.mp4
@@ -323,8 +325,8 @@ The repository includes a native Win32 interactive workbench at [scripts/e2e_wor
 # Terminal 1: start the verification workbench
 python scripts\e2e_workbench.py
 
-# Terminal 2: run OpenDive to complete verification automatically
-.\target\release\opendive.exe --headless --no-mic `
+# Terminal 2: run MohangDive to complete verification automatically
+.\target\release\MohangDive.exe --headless --no-mic `
   --window-title "Skydive E2E Verification Workbench" `
   --proof-file scripts\skydive_e2e_proof.json `
   --timeout 55 `
@@ -337,8 +339,9 @@ python scripts\e2e_workbench.py
 
 - **`SkydiveRTC.dll` not found**: Make sure OpenAI Codex Desktop is installed, or set `SKYDIVE_RTC_DIR` to the directory containing `SkydiveRTC.dll`.
 - **`ffmpeg.exe` not found**: Install FFmpeg (e.g., `winget install Gyan.FFmpeg`) and ensure it is on `PATH`, or set `FFMPEG_PATH`.
-- **Authentication error (`HTTP 401`) or rate limit (`HTTP 429`)**: Open the local Web panel to click **Refresh Token**, enable auto-refresh, or import multiple Codex / CPA accounts with `failover` / `round_robin` enabled. If an account lacks a valid `refresh_token`, sign in again via Codex or re-export its CPA credentials.
-- **Inspect detailed network and command logs**: Double-click the bottom status bar of the floating pill, expand the redacted diagnostic log section at the bottom of the Web panel, or open `opendive.log` next to `opendive.exe` (all `Bearer` tokens are redacted automatically).
+- **Invalid key, insufficient balance or platform busy**: see the error table above; the server's original error text is written to the log.
+- **"Audio/video channel blocked"**: the bootstrap succeeded but UDP is not reachable. Turn off the proxy's TUN mode or allow outbound UDP in the firewall.
+- **Inspect detailed network and command logs**: Double-click the bottom status bar of the floating pill, expand the redacted diagnostic log section at the bottom of the Web panel, or open `MohangDive.log` next to `MohangDive.exe` (all `Bearer` tokens are redacted automatically).
 
 ---
 
@@ -350,5 +353,5 @@ Inspired and supported by discussions on network troubleshooting, protocol analy
 
 ## Disclaimer & License
 
-- OpenDive is an independent, community-developed experimental third-party client and is not affiliated with OpenAI. Use it only with accounts and devices you are authorized to access, and comply with OpenAI's Terms of Service.
+- MohangDive is an independent, community-developed experimental third-party client and is not affiliated with OpenAI. Use it only with accounts and devices you are authorized to access, and comply with the terms of the platform you connect to and of OpenAI.
 - Released under the [MIT License](LICENSE). Bundled open-source fonts (**Inter v4.1** and **JetBrains Mono**) are licensed under the **SIL Open Font License 1.1** (see [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)).
