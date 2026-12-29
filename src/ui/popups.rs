@@ -4,7 +4,7 @@
 //! - `open_feedback_window`: Session diagnostics & Feedback submission window with recent session
 //!   dropdown, copyable Session ID, Worked Well / Needs Improvement toggle, and local archive.
 
-use crate::core::accounts::SharedAppState;
+use crate::core::settings::SharedAppState;
 use crate::core::safety::{
     make_review_id, AuditDecision, AuditSource, PendingReview, RiskLevel,
 };
@@ -184,14 +184,14 @@ pub fn open_task_notes_window(shared: Arc<SharedAppState>) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("opendive-task-notes".to_string())
+        .name("mohangdive-task-notes".to_string())
         .spawn(move || run_task_notes_loop(shared));
 }
 
 fn run_task_notes_loop(shared: Arc<SharedAppState>) {
     unsafe {
         let hinst = win32::GetModuleHandleW(ptr::null());
-        let cls = win32::wide("OpenDiveTaskNotesWindow");
+        let cls = win32::wide("MohangDiveTaskNotesWindow");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: 0,
@@ -212,7 +212,7 @@ fn run_task_notes_loop(shared: Arc<SharedAppState>) {
         let h = 470;
         let scr_w = win32::GetSystemMetrics(win32::SM_CXSCREEN).max(800);
         let scr_h = win32::GetSystemMetrics(win32::SM_CYSCREEN).max(600);
-        let title = win32::wide("OpenDive · 任务笔记与 VFS 记忆 (Task Notes)");
+        let title = win32::wide("MohangDive · 任务笔记与 VFS 记忆 (Task Notes)");
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_TOPMOST,
             cls.as_ptr(),
@@ -482,14 +482,14 @@ pub fn open_feedback_window(shared: Arc<SharedAppState>) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("opendive-feedback".to_string())
+        .name("mohangdive-feedback".to_string())
         .spawn(move || run_feedback_loop(shared));
 }
 
 fn run_feedback_loop(shared: Arc<SharedAppState>) {
     unsafe {
         let hinst = win32::GetModuleHandleW(ptr::null());
-        let cls = win32::wide("OpenDiveFeedbackWindow");
+        let cls = win32::wide("MohangDiveFeedbackWindow");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: 0,
@@ -510,7 +510,7 @@ fn run_feedback_loop(shared: Arc<SharedAppState>) {
         let h = 400;
         let scr_w = win32::GetSystemMetrics(win32::SM_CXSCREEN).max(800);
         let scr_h = win32::GetSystemMetrics(win32::SM_CYSCREEN).max(600);
-        let title = win32::wide("OpenDive · 提交会话反馈 (Feedback for Skydive)");
+        let title = win32::wide("MohangDive · 提交会话反馈 (Feedback for Skydive)");
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_TOPMOST,
             cls.as_ptr(),
@@ -711,7 +711,7 @@ unsafe extern "system" fn feedback_wnd_proc(
                         .submit_feedback(sid, st.rating.clone(), note);
                     match res {
                         Ok(entry) => {
-                            st.set_status(&format!("✓ 反馈已保存 ({})，感谢帮助改进 OpenDive！", entry.id));
+                            st.set_status(&format!("✓ 反馈已保存 ({})，感谢帮助改进 MohangDive！", entry.id));
                         }
                         Err(e) => {
                             st.set_status(&format!("✕ {}", e));

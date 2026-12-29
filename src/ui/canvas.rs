@@ -4,9 +4,9 @@
 //! - Creates floating `.skydivecanvas` windows visible in screen capture (`WDA_NONE`) so both
 //!   the user and the Skydive model can collaborate visually.
 //! - Supports drawing strokes, rects, circles, labels, clearing, and saving copies (`*.skydivecanvas` + `.png`)
-//!   into `%APPDATA%\OpenDive\canvases\`.
+//!   into `%APPDATA%\MohangDive\canvases\`.
 
-use crate::core::accounts::opendive_data_dir;
+use crate::core::settings::app_data_dir;
 use crate::core::logx;
 use crate::media::capture;
 use crate::platform::win32;
@@ -236,7 +236,7 @@ impl CanvasManager {
             .get(id)
             .cloned()
             .ok_or_else(|| format!("Canvas not found: {}", id))?;
-        let dir = opendive_data_dir().join("canvases");
+        let dir = app_data_dir().join("canvases");
         fs::create_dir_all(&dir).map_err(|e| format!("Failed creating canvases dir: {}", e))?;
         let file = dir.join(format!("{}.skydivecanvas", doc.id));
         let json_str = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
@@ -421,7 +421,7 @@ fn run_canvas_window(id: String) {
             None => return,
         };
         let hinst = win32::GetModuleHandleW(ptr::null());
-        let cls = win32::wide("OpenDiveCanvasWindow");
+        let cls = win32::wide("MohangDiveCanvasWindow");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: win32::CS_DBLCLKS,
@@ -438,7 +438,7 @@ fn run_canvas_window(id: String) {
         };
         win32::RegisterClassExW(&wc);
 
-        let wtitle = win32::wide(&format!("{} — OpenDive Canvas", doc.title));
+        let wtitle = win32::wide(&format!("{} — MohangDive Canvas", doc.title));
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_LAYERED | win32::WS_EX_TOPMOST,
             cls.as_ptr(),
@@ -588,7 +588,7 @@ unsafe extern "system" fn canvas_wnd_proc(
                 }
                 CanvasHit::Save => {
                     let _ = canvas_manager().save_canvas_copy(&st.id);
-                    let png_path = opendive_data_dir()
+                    let png_path = app_data_dir()
                         .join("canvases")
                         .join(format!("{}.png", st.id));
                     let _ = capture::save_bgra_composited_png(

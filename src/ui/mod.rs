@@ -18,11 +18,12 @@ pub mod popups;
 pub mod render;
 pub mod review_modal;
 
-use crate::core::accounts::SharedAppState;
+use crate::core::settings::SharedAppState;
 use crate::core::logx;
 use crate::core::safety::build_preview_audit_review;
 use crate::core::session::{self, SessionConfig, SessionHandle, UiEvent};
 use crate::media::capture;
+use crate::net::sub2api;
 use crate::platform::win32;
 use crate::web;
 use render::{
@@ -190,6 +191,12 @@ const CMD_TEST_AUDIT: usize = 134;
 const CMD_OPEN_FEEDBACK: usize = 135;
 const CMD_OPEN_PANEL: usize = 136;
 const CMD_OPEN_LOGS: usize = 137;
+const CMD_PLATFORM_KEY: usize = 138;
+
+const EDIT_CUE: &str = "Control computer · 输入或说出指令";
+const KEY_CUE: &str = "粘贴平台 API Key，回车保存（Esc 取消）";
+/// `EDIT` 控件的掩码字符消息
+const EM_SETPASSWORDCHAR: win32::UINT = 0x00CC;
 const CMD_QUIT: usize = 199;
 
 #[derive(Clone, Debug)]
@@ -238,6 +245,8 @@ enum UiPhase {
         safety_checking: bool,
         safety_blocked: Option<String>,
     },
+    /// 一次性的本地提示（不带操作按钮）
+    Info(String),
     Finished(String),
     Error(String),
 }
@@ -308,6 +317,8 @@ struct AppState {
     tracking_leave: bool,
     anim_tick: u32,
     edit_focused: bool,
+    /// 输入框当前用于填写平台 API Key，而不是任务指令
+    key_entry: bool,
 
     status_rect: RectF,
     notice_action_rect: RectF,
@@ -428,6 +439,7 @@ impl AppState {
                 }
                 Some((NoticeStyle::LiveTask, s, Some("笔记"), false))
             }
+            UiPhase::Info(msg) => Some((NoticeStyle::Neutral, msg.clone(), None, true)),
             UiPhase::Finished(msg) => Some((NoticeStyle::Neutral, msg.clone(), Some("反馈"), true)),
             UiPhase::Error(msg) => Some((NoticeStyle::Error, shorten_error(msg), Some("Retry"), false)),
         }
@@ -491,6 +503,88 @@ impl AppState {
         unsafe {
             let empty = win32::wide("");
             win32::SetWindowTextW(self.edit_hwnd, empty.as_ptr());
+        }
+    }
+
+    fn set_edit_mode(&mut self, key_entry: bool) {
+        self.key_entry = key_entry;
+        self.clear_edit_text();
+        let cue = win32::wide(if key_entry { KEY_CUE } else { EDIT_CUE });
+        unsafe {
+            let mask = if key_entry { '•' as usize } else { 0 };
+            win32::SendMessageW(self.edit_hwnd, EM_SETPASSWORDCHAR, mask, 0);
+            win32::SendMessageW(self.edit_hwnd, win32::EM_SETCUEBANNER, 1, cue.as_ptr() as isize);
+            win32::InvalidateRect(self.edit_hwnd, ptr::null(), 1);
+        }
+    }
+
+    /// 在浮窗里提示一句话；会话进行中只更新动作文字，不打断当前状态。
+    fn show_info(&mut self, message: &str) {
+        match &mut self.phase {
+            UiPhase::Live { action, ai_message, .. } => {
+                ai_message.clear();
+                *action = message.to_string();
+            }
+            UiPhase::Connecting(_) => {}
+            _ => self.phase = UiPhase::Info(message.to_string()),
+        }
+        self.dirty = true;
+        self.render();
+    }
+
+    /// 点击滑块按钮：进入或退出平台 API Key 填写模式。
+    fn toggle_key_entry(&mut self) {
+        if self.key_entry {
+            self.cancel_key_entry();
+            return;
+        }
+        self.set_edit_mode(true);
+        unsafe {
+            let _ = win32::SetForegroundWindow(self.edit_hwnd);
+            win32::SetFocus(self.edit_hwnd);
+        }
+        self.show_info("粘贴平台 API Key 后按回车");
+    }
+
+    fn cancel_key_entry(&mut self) {
+        self.set_edit_mode(false);
+        if matches!(self.phase, UiPhase::Info(_)) {
+            self.phase = UiPhase::Idle;
+        }
+        self.dirty = true;
+        self.render();
+    }
+
+    fn submit_key_entry(&mut self) {
+        let text = self.read_edit_text();
+        if text.is_empty() {
+            self.cancel_key_entry();
+            return;
+        }
+        let saved = sub2api::validate_api_key(&text).and_then(|key| {
+            let mut store = self
+                .shared
+                .store
+                .lock()
+                .map_err(|_| "保存 API Key 失败".to_string())?;
+            let mut s = store.settings();
+            s.platform_api_key = Some(key);
+            store.update_settings(s).map(|_| ())
+        });
+        match saved {
+            Ok(()) => {
+                self.set_edit_mode(false);
+                logx::info("UI", "Platform API key saved from floating window");
+                self.show_info(if sub2api::env_value(sub2api::ENV_PLATFORM_KEY).is_some() {
+                    "已保存，但环境变量中的 Key 优先生效"
+                } else {
+                    "平台 API Key 已保存"
+                });
+            }
+            Err(e) => {
+                logx::warn("UI", &format!("Saving platform API key failed: {}", e));
+                self.show_info(&e);
+            }
         }
     }
 
@@ -577,10 +671,11 @@ impl AppState {
             add(CMD_TEST_AUDIT, "预览高危操作审核弹窗…", false);
             add(CMD_OPEN_FEEDBACK, "提交会话反馈 (Feedback)…", false);
             sep();
+            add(CMD_PLATFORM_KEY, "填写平台 API Key…", false);
             add(CMD_OPEN_PANEL, "打开 Web 管理控制台 (Settings)…", false);
             add(CMD_OPEN_LOGS, "查看本地脱敏诊断日志…", false);
             sep();
-            add(CMD_QUIT, "退出 OpenDive", false);
+            add(CMD_QUIT, "退出 MohangDive", false);
 
             let _ = win32::SetForegroundWindow(self.hwnd);
             let cmd = win32::TrackPopupMenu(
@@ -612,6 +707,11 @@ impl AppState {
                 CMD_CLEAR_ANNOTATIONS => overlay::overlay().clear_annotations(),
                 CMD_TEST_AUDIT => self.trigger_preview_audit(),
                 CMD_OPEN_FEEDBACK => popups::open_feedback_window(self.shared.clone()),
+                CMD_PLATFORM_KEY => {
+                    if !self.key_entry {
+                        self.toggle_key_entry();
+                    }
+                }
                 CMD_OPEN_PANEL => self.on_open_panel(),
                 CMD_OPEN_LOGS => {
                     let _ = Command::new("notepad.exe").arg(logx::log_path()).spawn();
@@ -650,7 +750,7 @@ impl AppState {
         let connecting_label = match backend_mode.as_str() {
             "webrtc_lora" => "正在连接 WebRTC LoRA…".to_string(),
             "custom_lora" => "正在连接 G4 LoRA…".to_string(),
-            _ => "正在连接 Skydive…".to_string(),
+            _ => "正在连接平台…".to_string(),
         };
         let cfg = SessionConfig {
             prompt,
@@ -720,6 +820,10 @@ impl AppState {
     }
 
     fn on_submit(&mut self) {
+        if self.key_entry {
+            self.submit_key_entry();
+            return;
+        }
         let text = self.read_edit_text();
         if self.is_active() {
             if !text.is_empty() {
@@ -748,6 +852,10 @@ impl AppState {
             self.dirty = true;
             self.render();
         } else {
+            if self.key_entry {
+                self.submit_key_entry();
+                return;
+            }
             let text = self.read_edit_text();
             if !text.is_empty() {
                 self.clear_edit_text();
@@ -1514,7 +1622,7 @@ impl AppState {
         };
         let prompt = self.read_edit_text();
         let (label, col) = if prompt.is_empty() {
-            ("Control computer · 输入或说出指令", self.palette.text_muted)
+            (EDIT_CUE, self.palette.text_muted)
         } else {
             (prompt.as_str(), self.palette.text_primary)
         };
@@ -1546,7 +1654,7 @@ impl AppState {
             nid.uFlags = win32::NIF_MESSAGE | win32::NIF_ICON | win32::NIF_TIP;
             nid.uCallbackMessage = WM_TRAY_ICON;
             nid.hIcon = win32::LoadIconW(ptr::null_mut(), win32::IDI_APPLICATION);
-            let tip = win32::wide("OpenDive · Skydive AI 桌面助手（右键菜单）");
+            let tip = win32::wide("MohangDive · Skydive AI 桌面助手（右键菜单）");
             let n = tip.len().min(nid.szTip.len() - 1);
             nid.szTip[..n].copy_from_slice(&tip[..n]);
             if win32::Shell_NotifyIconW(win32::NIM_ADD, &nid) != 0 {
@@ -1591,7 +1699,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
             .unwrap_or_else(|| init_settings.theme.clone());
         let palette = ThemePalette::resolve(&theme_setting);
 
-        let class_name = win32::wide("OpenDiveFloatingPill");
+        let class_name = win32::wide("MohangDiveFloatingPill");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: win32::CS_DBLCLKS,
@@ -1608,7 +1716,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
         };
         win32::RegisterClassExW(&wc);
 
-        let title = win32::wide("OpenDive");
+        let title = win32::wide("MohangDive");
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_TOPMOST
                 | win32::WS_EX_LAYERED
@@ -1659,7 +1767,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
         let btn_font = create_ui_font("Inter", 12.0 * scale, win32::FW_SEMIBOLD);
 
         win32::SendMessageW(edit_hwnd, win32::WM_SETFONT, edit_ctrl_font as usize, 1);
-        let cue = win32::wide("Control computer · 输入或说出指令");
+        let cue = win32::wide(EDIT_CUE);
         win32::SendMessageW(edit_hwnd, win32::EM_SETCUEBANNER, 1, cue.as_ptr() as isize);
         if !opts.initial_prompt.is_empty() {
             let init_w = win32::wide(&opts.initial_prompt);
@@ -1807,6 +1915,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
             tracking_leave: false,
             anim_tick: 0,
             edit_focused: false,
+            key_entry: false,
             status_rect: RectF::default(),
             notice_action_rect: RectF::default(),
             notice_dismiss_rect: RectF::default(),
@@ -1836,7 +1945,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
         logx::info(
             "UI",
             &format!(
-                "Floating capsule ready ({}x{} px @ {:.0}% DPI, pos={},{}). Right-click or click sliders for Skydive tools & popups.",
+                "Floating capsule ready ({}x{} px @ {:.0}% DPI, pos={},{}). Click sliders to enter the platform API key; right-click for tools.",
                 win_w,
                 win_h,
                 scale * 100.0,
@@ -1896,7 +2005,9 @@ unsafe extern "system" fn edit_subclass_proc(
                 return 0;
             }
             if wparam == win32::VK_ESCAPE {
-                if !st.read_edit_text().is_empty() {
+                if st.key_entry {
+                    st.cancel_key_entry();
+                } else if !st.read_edit_text().is_empty() {
                     st.clear_edit_text();
                 } else if st.is_active() {
                     st.on_action_button();
@@ -1907,7 +2018,7 @@ unsafe extern "system" fn edit_subclass_proc(
         win32::WM_CHAR if wparam == win32::VK_RETURN => {
             return 0;
         }
-        win32::WM_RBUTTONUP => {
+        win32::WM_RBUTTONUP if !st.key_entry => {
             let mut pt = win32::POINT::default();
             win32::GetCursorPos(&mut pt);
             st.show_context_menu(pt.x, pt.y);
@@ -2060,18 +2171,14 @@ unsafe extern "system" fn main_wnd_proc(
                 Hit::Action => st.on_action_button(),
                 Hit::Blossom => st.on_open_panel(),
                 Hit::Reasoning => st.cycle_reasoning(),
-                Hit::Menu => {
-                    let mut pt = win32::POINT::default();
-                    win32::GetCursorPos(&mut pt);
-                    st.show_context_menu(pt.x, pt.y);
-                }
+                Hit::Menu => st.toggle_key_entry(),
                 Hit::Mic => st.on_toggle_mic(),
                 Hit::NoticeDismiss => {
                     match &mut st.phase {
                         UiPhase::Live { safety_blocked, .. } => {
                             *safety_blocked = None;
                         }
-                        UiPhase::Finished(_) => {
+                        UiPhase::Finished(_) | UiPhase::Info(_) => {
                             st.phase = UiPhase::Idle;
                         }
                         _ => {}

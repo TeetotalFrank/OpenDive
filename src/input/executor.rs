@@ -10,7 +10,7 @@
 //! - `collapseSleep` (`sleep_mode: "elapsed_credit"`, bare `sleep` default `32 ms`).
 //! - Self-window (`PILL_HWND` / `EDIT_HWND`) click-through & keyboard focus guard.
 
-use crate::core::accounts::SharedAppState;
+use crate::core::settings::SharedAppState;
 use crate::core::logx;
 use crate::core::safety::{
     assess_command_risk, make_review_id, AuditDecision, AuditSource, PendingReview, RiskLevel,
@@ -36,9 +36,9 @@ const SPRING_NORM: f64 = 0.992_704_944_275_563_9; // 1 - 8 * exp(-7)
 const BALANCED_RATE_PT_PER_S: f64 = 5200.0;
 const DEFAULT_GAME_DRAG_SPEED_PT_PER_S: f64 = 2600.0;
 
-/// RAII guard that makes OpenDive's own topmost floating pill + edit window `WS_EX_TRANSPARENT`
+/// RAII guard that makes MohangDive's own topmost floating pill + edit window `WS_EX_TRANSPARENT`
 /// click-through for the entire duration of synthetic desktop operations so `WindowFromPoint`
-/// and `SendInput` never hit OpenDive's invisible `WDA_EXCLUDEFROMCAPTURE` surface.
+/// and `SendInput` never hit MohangDive's invisible `WDA_EXCLUDEFROMCAPTURE` surface.
 struct PillPassthroughGuard {
     active: bool,
 }
@@ -106,7 +106,7 @@ pub struct CommandExecutor {
     pub active_epoch: u64,
     /// Accumulated request/reply RTT credit for official `collapseSleep` (`sleep_mode: "elapsed_credit"`)
     pub rtt_credit_ms: u64,
-    /// Last OS screen coordinate `(sx, sy, instant)` injected by OpenDive, used for 8ms human takeover detection
+    /// Last OS screen coordinate `(sx, sy, instant)` injected by MohangDive, used for 8ms human takeover detection
     pub last_injected_screen_pos: Option<(i32, i32, std::time::Instant)>,
     pub takeover_coords: Option<(i32, i32, i32, i32)>,
     /// Tracks whether pre-action raw `BGR24` baseline has already been snapshotted for the current turn before `inspect`
@@ -160,7 +160,7 @@ impl CommandExecutor {
             last_injected_screen_pos: None,
             takeover_coords: None,
             has_pending_action_baseline: false,
-            dry_run: std::env::var("OPENDIVE_DRY_RUN")
+            dry_run: std::env::var("MOHANGDIVE_DRY_RUN")
                 .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
                 .unwrap_or(false),
             shared_state: None,
@@ -181,8 +181,8 @@ impl CommandExecutor {
     }
 
     /// Checks whether the human user physically moved the OS cursor `> 135 px` away from the last
-    /// coordinate injected by OpenDive within the active control window (`2.5s`).
-    /// If detected, immediately releases all held buttons/keys within 8ms so OpenDive never fights the user!
+    /// coordinate injected by MohangDive within the active control window (`2.5s`).
+    /// If detected, immediately releases all held buttons/keys within 8ms so MohangDive never fights the user!
     pub fn check_human_mouse_takeover(&mut self) -> Option<(i32, i32, i32, i32)> {
         if self.dry_run || self.target_hwnd.is_some() {
             return None;
@@ -1754,7 +1754,7 @@ pub fn snapshot_desktop_context(
             return 1;
         }
         let exe = window_exe_norm(hwnd);
-        if exe == "opendive.exe" {
+        if exe == "mohangdive.exe" {
             return 1;
         }
         let app = if packaged_codex(hwnd,&exe) {"codex".to_owned()} else {canonical_app_alias(&exe, &cls, &title.to_lowercase())};
@@ -2215,7 +2215,7 @@ fn resolve_target_spec(raw_target: &str) -> WindowMatchSpec {
         || t.contains("终端")
     {
         // Crucial fix for session_061354: WindowsTerminal changes GetWindowTextW to the running
-        // binary path (e.g. `I:\...\opendive.exe`), so match `CASCADIA_HOSTING_WINDOW_CLASS` /
+        // binary path (e.g. `I:\...\MohangDive.exe`), so match `CASCADIA_HOSTING_WINDOW_CLASS` /
         // `ConsoleWindowClass` and `windowsterminal.exe` / `pwsh.exe` / `powershell.exe` / `cmd.exe`!
         WindowMatchSpec {
             titles: vec!["powershell", "windows terminal", "命令提示符", "cmd.exe"],
@@ -2643,7 +2643,7 @@ mod tests {
         assert_eq!(out_rel.status, "succeeded");
         assert!(ex.held_buttons.is_empty());
 
-        // 2. OpenDive DSL `path` drag MUST execute and auto-release (fixing G-03!)
+        // 2. MohangDive DSL `path` drag MUST execute and auto-release (fixing G-03!)
         let out_path = ex.execute(&json!({
             "type": "computer.drag",
             "button": "left",

@@ -12,10 +12,10 @@ pub fn init(path: Option<&str>) {
         .or_else(|| {
             std::env::current_exe().ok().and_then(|p| {
                 p.parent()
-                    .map(|dir| dir.join("opendive.log").to_string_lossy().to_string())
+                    .map(|dir| dir.join("MohangDive.log").to_string_lossy().to_string())
             })
         })
-        .unwrap_or_else(|| "opendive.log".to_string());
+        .unwrap_or_else(|| "MohangDive.log".to_string());
 
     let file = OpenOptions::new()
         .create(true)
@@ -27,22 +27,24 @@ pub fn init(path: Option<&str>) {
 }
 
 pub fn log_path() -> &'static str {
-    LOG_PATH.get().map(|s| s.as_str()).unwrap_or("opendive.log")
+    LOG_PATH.get().map(|s| s.as_str()).unwrap_or("MohangDive.log")
 }
 
 fn redact(msg: &str) -> String {
-    if let Some(pos) = msg.find("Bearer ") {
-        let end = msg[pos + 7..]
+    let mut out = String::with_capacity(msg.len());
+    let mut rest = msg;
+    while let Some(pos) = rest.find("Bearer ") {
+        let start = pos + 7;
+        let end = rest[start..]
             .find(|c: char| c.is_whitespace() || c == '"' || c == '\'')
-            .map(|rel| pos + 7 + rel)
-            .unwrap_or(msg.len());
-        let mut out = String::with_capacity(msg.len());
-        out.push_str(&msg[..pos + 7]);
+            .map(|rel| start + rel)
+            .unwrap_or(rest.len());
+        out.push_str(&rest[..start]);
         out.push_str("[REDACTED]");
-        out.push_str(&msg[end..]);
-        return out;
+        rest = &rest[end..];
     }
-    msg.to_string()
+    out.push_str(rest);
+    out
 }
 
 pub fn info(tag: &str, msg: &str) {
@@ -78,5 +80,18 @@ fn emit(level: &str, tag: &str, msg: &str) {
                 let _ = f.flush();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::redact;
+
+    #[test]
+    fn redacts_every_bearer_token() {
+        assert_eq!(
+            redact("a Bearer sk-1 b \"Bearer sk-2\""),
+            "a Bearer [REDACTED] b \"Bearer [REDACTED]\""
+        );
     }
 }

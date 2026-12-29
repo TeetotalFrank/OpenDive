@@ -1,13 +1,13 @@
-//! OpenDive (`opendive`): High-performance Rust Windows alternative client for OpenAI Skydive.
+//! MohangDive: High-performance Rust Windows client for Skydive-protocol realtime desktop control.
 //!
 //! Architecture:
-//! - `core/`     : CPA/Codex multi-account pool, OAuth refresh, live quota check, logging, proxy detection, session orchestrator
-//! - `net/`      : `rustls` HTTP/2 signaling with fast IPv4/proxy failover + safe `SkydiveRTC.dll` WebRTC wrapper
+//! - `core/`     : Settings & shared state, logging, proxy detection, safety review, session orchestrator
+//! - `net/`      : sub2api platform bootstrap, `rustls` HTTP/2 signaling with fast IPv4/proxy failover + safe `SkydiveRTC.dll` WebRTC wrapper
 //! - `media/`    : Desktop/PrintWindow H.264 video capture pipeline + 48 kHz mono PCM16 FIFO microphone streamer
 //! - `input/`    : Streaming `computer.commands` accumulator + Win32 `SendInput`/`PostMessageW` executor
 //! - `platform/` : Minimal zero-bloat Win32 FFI bindings
 //! - `ui/`       : Always-on-top SDF anti-aliased floating pill UI with native Win32 `EDIT` IME
-//! - `web/`      : Zero-dependency embedded local Web Management Panel (`127.0.0.1`, CPA-compatible JSON import)
+//! - `web/`      : Zero-dependency embedded local Web Management Panel (`127.0.0.1`)
 
 mod core;
 mod input;
@@ -17,9 +17,9 @@ mod platform;
 mod ui;
 mod web;
 
-use core::accounts::SharedAppState;
 use core::logx;
 use core::session::{self, SessionConfig, UiEvent};
+use core::settings::SharedAppState;
 use platform::win32;
 use std::sync::atomic::{AtomicBool, AtomicU32};
 use std::sync::Arc;
@@ -221,10 +221,10 @@ fn parse_args() -> CliArgs {
 
 fn print_help() {
     println!(
-        "OpenDive — Fast Rust alternative client for OpenAI Skydive (CPA / Codex pool)\n\
+        "MohangDive — Skydive-protocol realtime desktop client (sub2api platform)\n\
          \n\
          USAGE:\n\
-           opendive.exe [OPTIONS]\n\
+           MohangDive.exe [OPTIONS]\n\
          \n\
          OPTIONS:\n\
            --panel                    Open local Web Management Panel in browser on launch\n\
@@ -242,7 +242,7 @@ fn print_help() {
            --no-mic                   Disable microphone audio streaming\n\
            --debug                    Enable full-lifecycle debug recording (H.264 + WAV + JSONL)\n\
            --debug-dir <DIR>          Custom output directory for debug recordings (implies --debug)\n\
-           --backend <MODE>           openai_skydive | custom_lora (default from panel settings)\n\
+           --backend <MODE>           platform | webrtc_lora | custom_lora (default from panel settings)\n\
            --lora-url <URL>           Custom G4 LoRA server base URL (implies --backend custom_lora)\n\
            --lora-key <KEY>           Bearer API key for custom LoRA server\n\
            --max-steps <N>            Max visual control steps in custom_lora mode (default: 20)\n\
@@ -250,7 +250,12 @@ fn print_help() {
            --smoke-ui <MS>            Open floating pill UI and auto-close after MS\n\
            --ui-screenshot <PATH.png> Save rendered UI pill screenshot\n\
            --preview-error <TEXT>     Show error status pill preview in UI mode\n\
-           -h, --help                 Show this help message"
+           -h, --help                 Show this help message\n\
+         \n\
+         ENVIRONMENT:\n\
+           MOHANGDIVE_PLATFORM_URL    sub2api platform URL (default: https://mohang.cc)\n\
+           MOHANGDIVE_PLATFORM_KEY    sub2api platform API key\n\
+           MOHANGDIVE_HOME            Custom data directory"
     );
 }
 
