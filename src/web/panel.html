@@ -1376,10 +1376,20 @@
         renderCanvasesAndAnn(d.canvases, d.annotations);
         renderFeedbackAndSessions(d.recent_sessions, d.feedback);
         if (updateForm) applySettingsToForm(d.settings);
+        return d;
       } catch (e) { /* keep silent on background poll */ }
     }
 
-    loadOverview(true);
+    // 没有 API Key 时直接带用户去填写；有待审核操作时留在总览页
+    function guideMissingKey(d) {
+      const usesPlatform = !d.settings || (d.settings.backend_mode || 'platform') === 'platform';
+      if (!usesPlatform || !d.platform || d.platform.key_preview || (d.pending_reviews || []).length) return;
+      document.querySelector('.tab-btn[data-tab="platform"]').click();
+      $('set-platform-key').focus();
+      showToast('还没有平台 API Key，请先填写');
+    }
+
+    loadOverview(true).then((d) => { if (d) guideMissingKey(d); });
     setInterval(() => loadOverview(false), 3500);
   </script>
 </body>

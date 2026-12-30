@@ -103,6 +103,11 @@ URL and key are each resolved as environment variable → `settings.json` → de
 
 `settings.json` lives in `%APPDATA%\OpenMohangDive\` (or `OPENMOHANGDIVE_HOME`). You can also enter the key in the floating pill (click the sliders icon, paste, press Enter) or on the **Platform** tab of the Web panel.
 
+On launch the pill checks microphone access first, then the API key:
+
+- If Windows privacy settings block the microphone, the pill says so and its button opens the system settings page. Dismiss it with × to keep using text input.
+- If there is no API key, launching or starting a task switches the input box to key entry, and its button opens the platform website. Text you already typed is kept. The Web panel also jumps to the **Platform** tab.
+
 - The URL must be `https`; `http` is allowed only for `127.0.0.1`, `localhost` and `[::1]`.
 - A trailing `/` or `/v1` is stripped. Credentials, query strings and `#` are rejected.
 - The API key may contain only visible ASCII characters, with no inner spaces.

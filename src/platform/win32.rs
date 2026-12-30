@@ -226,6 +226,7 @@ pub const GWL_EXSTYLE: i32 = -20;
 
 // Registry
 pub const HKEY_CURRENT_USER: HKEY = (-2_147_483_647isize) as HKEY;
+pub const HKEY_LOCAL_MACHINE: HKEY = (-2_147_483_646isize) as HKEY;
 pub const KEY_READ: DWORD = 0x20019;
 pub const REG_DWORD: DWORD = 4;
 pub const REG_SZ: DWORD = 1;
@@ -939,6 +940,14 @@ extern "system" {
 #[link(name = "shell32")]
 extern "system" {
     pub fn Shell_NotifyIconW(dwMessage: DWORD, lpData: *const NOTIFYICONDATAW) -> BOOL;
+    pub fn ShellExecuteW(
+        hwnd: HWND,
+        lpOperation: *const u16,
+        lpFile: *const u16,
+        lpParameters: *const u16,
+        lpDirectory: *const u16,
+        nShowCmd: i32,
+    ) -> isize;
 }
 
 #[link(name = "advapi32")]

@@ -24,7 +24,7 @@ use crate::core::safety::build_preview_audit_review;
 use crate::core::session::{self, SessionConfig, SessionHandle, UiEvent};
 use crate::media::capture;
 use crate::net::sub2api;
-use crate::platform::win32;
+use crate::platform::{permission, win32};
 use crate::web;
 use render::{
     blend_gdi_text, blend_gdi_text_alpha, create_cjk_control_font, create_ui_font, delete_ui_font,
@@ -194,7 +194,12 @@ const CMD_OPEN_LOGS: usize = 137;
 const CMD_PLATFORM_KEY: usize = 138;
 
 const EDIT_CUE: &str = "Control computer · 输入或说出指令";
-const KEY_CUE: &str = "粘贴平台 API Key，回车保存（Esc 取消）";
+const KEY_CUE: &str = "粘贴 API Key，回车保存，Esc 取消";
+const MSG_KEY_PROMPT: &str = "粘贴平台 API Key 后按回车";
+const MSG_KEY_REQUIRED: &str = "请先填写平台 API Key，没有可点右侧获取";
+const MSG_MIC_BLOCKED: &str = "麦克风未授权，允许后才能语音，打字不受影响";
+/// 每隔多少个界面刷新周期（45 ms）检查一次授权和 Key 是否已就绪
+const SETUP_POLL_TICKS: u32 = 22;
 /// `EDIT` 控件的掩码字符消息
 const EM_SETPASSWORDCHAR: win32::UINT = 0x00CC;
 const CMD_QUIT: usize = 199;
@@ -245,6 +250,10 @@ enum UiPhase {
         safety_checking: bool,
         safety_blocked: Option<String>,
     },
+    /// 麦克风被系统隐私设置禁止，等待用户去设置或跳过
+    NeedMic,
+    /// 正在填写平台 API Key；`required` 表示目前没有可用的 Key
+    NeedKey { message: String, required: bool },
     /// 一次性的本地提示（不带操作按钮）
     Info(String),
     Finished(String),
@@ -319,6 +328,10 @@ struct AppState {
     edit_focused: bool,
     /// 输入框当前用于填写平台 API Key，而不是任务指令
     key_entry: bool,
+    /// 填写 Key 之前输入框里的任务，填完或取消后放回
+    key_draft: String,
+    /// 用户已选择不开麦克风，不再主动提示
+    mic_prompt_skipped: bool,
 
     status_rect: RectF,
     notice_action_rect: RectF,
@@ -439,6 +452,15 @@ impl AppState {
                 }
                 Some((NoticeStyle::LiveTask, s, Some("笔记"), false))
             }
+            UiPhase::NeedMic => Some((
+                NoticeStyle::Neutral,
+                MSG_MIC_BLOCKED.to_string(),
+                Some("去设置"),
+                true,
+            )),
+            UiPhase::NeedKey { message, .. } => {
+                Some((NoticeStyle::Neutral, message.clone(), Some("去获取"), false))
+            }
             UiPhase::Info(msg) => Some((NoticeStyle::Neutral, msg.clone(), None, true)),
             UiPhase::Finished(msg) => Some((NoticeStyle::Neutral, msg.clone(), Some("反馈"), true)),
             UiPhase::Error(msg) => Some((NoticeStyle::Error, shorten_error(msg), Some("Retry"), false)),
@@ -499,11 +521,15 @@ impl AppState {
         }
     }
 
-    fn clear_edit_text(&self) {
+    fn set_edit_text(&self, text: &str) {
         unsafe {
-            let empty = win32::wide("");
-            win32::SetWindowTextW(self.edit_hwnd, empty.as_ptr());
+            let text = win32::wide(text);
+            win32::SetWindowTextW(self.edit_hwnd, text.as_ptr());
         }
+    }
+
+    fn clear_edit_text(&self) {
+        self.set_edit_text("");
     }
 
     fn set_edit_mode(&mut self, key_entry: bool) {
@@ -532,23 +558,152 @@ impl AppState {
         self.render();
     }
 
+    /// 当前后端需要平台 API Key，但还没有可用的。
+    fn key_missing(&self) -> bool {
+        let settings = self.shared.store.lock().unwrap().settings();
+        let backend = self
+            .opts
+            .backend_mode
+            .as_deref()
+            .unwrap_or(&settings.backend_mode);
+        !matches!(backend, "custom_lora" | "webrtc_lora") && sub2api::needs_api_key(&settings)
+    }
+
+    /// 用户想用麦克风，但系统隐私设置不允许。
+    fn mic_blocked(&self) -> bool {
+        self.mic_enabled.load(Ordering::Relaxed) && permission::microphone_blocked()
+    }
+
+    fn prompt_microphone(&mut self) {
+        logx::warn("UI", "Microphone access is denied by Windows privacy settings");
+        self.phase = UiPhase::NeedMic;
+        self.dirty = true;
+        self.render();
+    }
+
+    /// 依次检查系统授权和平台 API Key，提示第一项没准备好的。
+    fn run_setup_checks(&mut self) {
+        if self.is_active() {
+            return;
+        }
+        if !self.mic_prompt_skipped && self.mic_blocked() {
+            self.prompt_microphone();
+        } else if self.key_missing() {
+            let draft = self.read_edit_text();
+            self.begin_key_entry(draft);
+        }
+    }
+
+    /// 开始会话前的检查；没准备好时给出引导并返回 `false`，任务文字会保留。
+    fn ready_to_start(&mut self, prompt: &str) -> bool {
+        // 有文字任务时没有麦克风也能进行，只在纯语音开始时拦下
+        if prompt.is_empty() && !self.mic_prompt_skipped && self.mic_blocked() {
+            self.prompt_microphone();
+            return false;
+        }
+        if self.key_missing() {
+            self.begin_key_entry(prompt.to_string());
+            return false;
+        }
+        true
+    }
+
+    /// 用户可能刚在系统设置里打开了开关，或在 Web 面板里填好了 Key。
+    fn poll_setup(&mut self) {
+        match self.phase {
+            UiPhase::NeedMic if !self.mic_blocked() => {
+                self.show_info("麦克风已允许，可以开始了");
+                self.run_setup_checks();
+            }
+            // 用户正在输入时不打断
+            UiPhase::NeedKey { required: true, .. }
+                if self.read_edit_text().is_empty() && !self.key_missing() =>
+            {
+                self.end_key_entry();
+                self.show_info("平台已就绪，可以开始了");
+            }
+            _ => {}
+        }
+    }
+
+    /// 跳过麦克风授权，继续检查下一项。
+    fn skip_microphone(&mut self) {
+        self.mic_prompt_skipped = true;
+        self.phase = UiPhase::Idle;
+        self.dirty = true;
+        self.run_setup_checks();
+        self.render();
+    }
+
+    fn open_microphone_settings(&mut self) {
+        if let Err(e) = permission::open_microphone_settings() {
+            logx::warn("UI", &format!("Failed opening microphone settings: {}", e));
+            self.show_info("打不开系统设置，请手动前往：隐私 > 麦克风");
+        }
+    }
+
+    /// 打开平台网站，让用户获取 API Key。
+    fn open_key_page(&mut self) {
+        let settings = self.shared.store.lock().unwrap().settings();
+        let opened = sub2api::site_url(&settings).and_then(|url| permission::open_web_page(&url));
+        if let Err(e) = opened {
+            logx::warn("UI", &format!("Failed opening platform site: {}", e));
+            self.show_key_prompt("打不开平台网站，请手动用浏览器访问");
+        }
+    }
+
+    /// 填写 Key 期间的提示；会话进行中只更新动作文字。
+    fn show_key_prompt(&mut self, message: &str) {
+        if self.is_active() {
+            self.show_info(message);
+            return;
+        }
+        self.phase = UiPhase::NeedKey {
+            message: message.to_string(),
+            required: self.key_missing(),
+        };
+        self.dirty = true;
+        self.render();
+    }
+
+    /// 把输入框切换为填写平台 API Key；`draft` 是要保留的任务文字。
+    fn begin_key_entry(&mut self, draft: String) {
+        // 已在填写时输入框里是 Key，不能当成任务保存
+        if !self.key_entry {
+            self.key_draft = draft;
+            self.set_edit_mode(true);
+        }
+        unsafe {
+            let _ = win32::SetForegroundWindow(self.edit_hwnd);
+            win32::SetFocus(self.edit_hwnd);
+        }
+        self.show_key_prompt(if self.key_missing() {
+            MSG_KEY_REQUIRED
+        } else {
+            MSG_KEY_PROMPT
+        });
+    }
+
+    /// 恢复为任务输入框，并放回之前的任务文字。
+    fn end_key_entry(&mut self) {
+        self.set_edit_mode(false);
+        let draft = std::mem::take(&mut self.key_draft);
+        self.set_edit_text(&draft);
+    }
+
     /// 点击滑块按钮：进入或退出平台 API Key 填写模式。
     fn toggle_key_entry(&mut self) {
         if self.key_entry {
             self.cancel_key_entry();
             return;
         }
-        self.set_edit_mode(true);
-        unsafe {
-            let _ = win32::SetForegroundWindow(self.edit_hwnd);
-            win32::SetFocus(self.edit_hwnd);
-        }
-        self.show_info("粘贴平台 API Key 后按回车");
+        let draft = self.read_edit_text();
+        self.begin_key_entry(draft);
     }
 
     fn cancel_key_entry(&mut self) {
-        self.set_edit_mode(false);
-        if matches!(self.phase, UiPhase::Info(_)) {
+        self.end_key_entry();
+        if matches!(self.phase, UiPhase::Info(_) | UiPhase::NeedKey { .. }) {
             self.phase = UiPhase::Idle;
         }
         self.dirty = true;
@@ -573,7 +728,7 @@ impl AppState {
         });
         match saved {
             Ok(()) => {
-                self.set_edit_mode(false);
+                self.end_key_entry();
                 logx::info("UI", "Platform API key saved from floating window");
                 self.show_info(if sub2api::env_value(sub2api::ENV_PLATFORM_KEY).is_some() {
                     "已保存，但环境变量中的 Key 优先生效"
@@ -583,7 +738,7 @@ impl AppState {
             }
             Err(e) => {
                 logx::warn("UI", &format!("Saving platform API key failed: {}", e));
-                self.show_info(&e);
+                self.show_key_prompt(&e);
             }
         }
     }
@@ -834,14 +989,14 @@ impl AppState {
             }
             restore_external_foreground();
         } else {
-            let prompt = if text.is_empty() {
-                String::new()
-            } else {
+            if !self.ready_to_start(&text) {
+                return;
+            }
+            if !text.is_empty() {
                 self.clear_edit_text();
-                text
-            };
+            }
             restore_external_foreground();
-            self.start_session(prompt);
+            self.start_session(text);
         }
     }
 
@@ -857,6 +1012,9 @@ impl AppState {
                 return;
             }
             let text = self.read_edit_text();
+            if !self.ready_to_start(&text) {
+                return;
+            }
             if !text.is_empty() {
                 self.clear_edit_text();
             }
@@ -866,7 +1024,9 @@ impl AppState {
 
     fn on_retry(&mut self) {
         let prompt = self.last_prompt.clone();
-        self.start_session(prompt);
+        if self.ready_to_start(&prompt) {
+            self.start_session(prompt);
+        }
     }
 
     fn on_toggle_mic(&mut self) {
@@ -876,6 +1036,18 @@ impl AppState {
             self.mic_level.store(0.0f32.to_bits(), Ordering::Relaxed);
         }
         logx::info("UI", &format!("Microphone {}", if next { "ON" } else { "MUTED" }));
+        if next && self.mic_blocked() {
+            if self.is_active() {
+                self.show_info(MSG_MIC_BLOCKED);
+            } else if !self.key_entry {
+                // 用户主动开麦，重新提示
+                self.mic_prompt_skipped = false;
+                self.prompt_microphone();
+            }
+        } else if !next && matches!(self.phase, UiPhase::NeedMic) {
+            self.phase = UiPhase::Idle;
+            self.run_setup_checks();
+        }
         self.dirty = true;
         self.render();
     }
@@ -895,6 +1067,10 @@ impl AppState {
                     s.show_cua_cursor,
                 );
             }
+        }
+
+        if self.anim_tick % SETUP_POLL_TICKS == 0 {
+            self.poll_setup();
         }
 
         // Handle UI actions dispatched from Web Control Panel
@@ -1258,7 +1434,8 @@ impl AppState {
                 cur_right -= bw;
                 let by = BOT_Y + (BOT_H - bh) * 0.5;
                 action_rect = RectF { x: cur_right, y: by, w: bw, h: bh };
-                let is_primary = matches!(style, NoticeStyle::Error | NoticeStyle::SafetyBlocked);
+                let is_primary = matches!(style, NoticeStyle::Error | NoticeStyle::SafetyBlocked)
+                    || matches!(self.phase, UiPhase::NeedMic | UiPhase::NeedKey { .. });
                 let (bg, fg) = if is_primary {
                     (
                         if self.hover == Hit::NoticeAction { pal.accent_hover } else { pal.accent },
@@ -1621,7 +1798,10 @@ impl AppState {
             bottom: self.px(EDIT_Y + EDIT_H),
         };
         let prompt = self.read_edit_text();
-        let (label, col) = if prompt.is_empty() {
+        let (label, col) = if self.key_entry {
+            // 填写中的 Key 不能出现在截图里
+            (KEY_CUE, self.palette.text_muted)
+        } else if prompt.is_empty() {
             (EDIT_CUE, self.palette.text_muted)
         } else {
             (prompt.as_str(), self.palette.text_primary)
@@ -1876,9 +2056,20 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
                     safety_checking: true,
                     safety_blocked: None,
                 },
+                Some("mic") => UiPhase::NeedMic,
+                Some("key") => UiPhase::NeedKey {
+                    message: MSG_KEY_REQUIRED.to_string(),
+                    required: false,
+                },
                 _ => UiPhase::Idle,
             }
         };
+
+        let previewing = opts.smoke_ui_ms.is_some()
+            || opts.ui_screenshot.is_some()
+            || opts.preview_error.is_some()
+            || opts.preview_state.is_some();
+        let key_entry = opts.preview_state.as_deref() == Some("key");
 
         let mut state = Box::new(AppState {
             hwnd,
@@ -1915,7 +2106,9 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
             tracking_leave: false,
             anim_tick: 0,
             edit_focused: false,
-            key_entry: false,
+            key_entry,
+            key_draft: String::new(),
+            mic_prompt_skipped: false,
             status_rect: RectF::default(),
             notice_action_rect: RectF::default(),
             notice_dismiss_rect: RectF::default(),
@@ -1953,6 +2146,10 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
                 win_y
             ),
         );
+
+        if !previewing {
+            (*state_ptr).run_setup_checks();
+        }
 
         let mut msg = win32::MSG::default();
         while win32::GetMessageW(&mut msg, ptr::null_mut(), 0, 0) > 0 {
@@ -2173,6 +2370,7 @@ unsafe extern "system" fn main_wnd_proc(
                 Hit::Reasoning => st.cycle_reasoning(),
                 Hit::Menu => st.toggle_key_entry(),
                 Hit::Mic => st.on_toggle_mic(),
+                Hit::NoticeDismiss if matches!(st.phase, UiPhase::NeedMic) => st.skip_microphone(),
                 Hit::NoticeDismiss => {
                     match &mut st.phase {
                         UiPhase::Live { safety_blocked, .. } => {
@@ -2188,6 +2386,8 @@ unsafe extern "system" fn main_wnd_proc(
                 }
                 Hit::NoticeAction => match &st.phase {
                     UiPhase::Error(_) => st.on_retry(),
+                    UiPhase::NeedMic => st.open_microphone_settings(),
+                    UiPhase::NeedKey { .. } => st.open_key_page(),
                     UiPhase::Live { safety_blocked: Some(_), .. } => {
                         st.on_open_panel();
                     }
