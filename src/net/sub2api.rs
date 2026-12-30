@@ -121,11 +121,22 @@ pub fn resolve(settings: &AppSettings) -> Result<PlatformConfig, String> {
     )
 }
 
-fn resolve_from(
-    env_url: Option<String>,
-    env_key: Option<String>,
-    settings: &AppSettings,
-) -> Result<PlatformConfig, String> {
+/// 平台网站地址，用户在那里获取 API Key。
+pub fn site_url(settings: &AppSettings) -> Result<String, String> {
+    base_url_from(env_value(ENV_PLATFORM_URL), settings)
+}
+
+/// 还没有可用的平台 API Key，需要用户填写。环境变量里的 Key 不能在界面上修改，因此不算缺少。
+pub fn needs_api_key(settings: &AppSettings) -> bool {
+    needs_api_key_from(env_value(ENV_PLATFORM_KEY), settings)
+}
+
+fn needs_api_key_from(env_key: Option<String>, settings: &AppSettings) -> bool {
+    env_key.is_none()
+        && validate_api_key(settings.platform_api_key.as_deref().unwrap_or_default()).is_err()
+}
+
+fn base_url_from(env_url: Option<String>, settings: &AppSettings) -> Result<String, String> {
     let url = env_url
         .or_else(|| {
             settings
@@ -134,11 +145,20 @@ fn resolve_from(
                 .filter(|v| !v.trim().is_empty())
         })
         .unwrap_or_else(|| DEFAULT_PLATFORM_URL.to_string());
+    normalize_platform_url(&url)
+}
+
+fn resolve_from(
+    env_url: Option<String>,
+    env_key: Option<String>,
+    settings: &AppSettings,
+) -> Result<PlatformConfig, String> {
+    let base_url = base_url_from(env_url, settings)?;
     let key = env_key
         .or_else(|| settings.platform_api_key.clone())
         .unwrap_or_default();
     Ok(PlatformConfig {
-        base_url: normalize_platform_url(&url)?,
+        base_url,
         api_key: validate_api_key(&key)?,
     })
 }
@@ -403,6 +423,27 @@ mod tests {
             ("https://env.invalid", "sk-env")
         );
         assert_eq!(c.host_label(), "env.invalid");
+    }
+
+    #[test]
+    fn missing_or_unusable_key_must_be_filled_in() {
+        let mut s = AppSettings::default();
+        assert!(needs_api_key_from(None, &s));
+        assert!(!needs_api_key_from(Some("sk-env".to_string()), &s));
+        s.platform_api_key = Some("sk 1".to_string());
+        assert!(needs_api_key_from(None, &s));
+        s.platform_api_key = Some("sk-file".to_string());
+        assert!(!needs_api_key_from(None, &s));
+    }
+
+    #[test]
+    fn key_page_follows_the_configured_platform() {
+        let mut s = AppSettings::default();
+        assert_eq!(base_url_from(None, &s).as_deref(), Ok(DEFAULT_PLATFORM_URL));
+        s.platform_url = Some("https://a.invalid/v1".to_string());
+        assert_eq!(base_url_from(None, &s).as_deref(), Ok("https://a.invalid"));
+        s.platform_url = Some("file:///C:/x.exe".to_string());
+        assert!(base_url_from(None, &s).is_err());
     }
 
     #[test]
