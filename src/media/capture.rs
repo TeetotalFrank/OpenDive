@@ -1022,7 +1022,6 @@ impl CapturePipeline {
                 ffmpeg
             ),
         );
-        rtc.configure_video(width, height);
 
         let fps_str = fps.max(1).to_string();
         let gop_str = (fps.max(2) / 2).max(2).to_string(); // ~0.5s GOP (e.g. 4 frames @ 8fps)
@@ -1069,6 +1068,11 @@ impl CapturePipeline {
                 "zerolatency",
                 "-preset",
                 "ultrafast",
+                // 限制码率和单帧大小，画面剧变时不至于瞬间占满上行带宽
+                "-maxrate",
+                "3000k",
+                "-bufsize",
+                "1500k",
                 "-x264-params",
                 "threads=1:aud=1:slices=1:repeat-headers=1:annexb=1:rc-lookahead=0:sync-lookahead=0:bframes=0:sliced-threads=0",
                 "-flush_packets",

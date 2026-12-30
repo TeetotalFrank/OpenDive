@@ -2,7 +2,7 @@
 //!
 //! Architecture:
 //! - `core/`     : Settings & shared state, logging, proxy detection, safety review, session orchestrator
-//! - `net/`      : sub2api platform bootstrap, `rustls` HTTP/2 signaling with fast IPv4/proxy failover + safe `SkydiveRTC.dll` WebRTC wrapper
+//! - `net/`      : sub2api platform bootstrap, `rustls` HTTP/2 signaling with fast IPv4/proxy failover + pure-Rust WebRTC peers (`webrtc-rs`, Opus)
 //! - `media/`    : Desktop/PrintWindow H.264 video capture pipeline + 48 kHz mono PCM16 FIFO microphone streamer
 //! - `input/`    : Streaming `computer.commands` accumulator + Win32 `SendInput`/`PostMessageW` executor
 //! - `platform/` : Minimal zero-bloat Win32 FFI bindings
@@ -271,9 +271,22 @@ fn main() {
         #[link(name="kernel32")] extern "system" {
             fn GetConsoleProcessList(ids:*mut u32, count:u32)->u32;
             fn FreeConsole()->i32;
+            fn GetStdHandle(id:u32)->*mut std::ffi::c_void;
+            fn SetStdHandle(id:u32, handle:*mut std::ffi::c_void)->i32;
+            fn GetHandleInformation(handle:*mut std::ffi::c_void, flags:*mut u32)->i32;
         }
         let mut ids=[0u32;2];
-        unsafe {if GetConsoleProcessList(ids.as_mut_ptr(),2)==1 && ids[0]==std::process::id(){FreeConsole();}}
+        unsafe {if GetConsoleProcessList(ids.as_mut_ptr(),2)==1 && ids[0]==std::process::id(){
+            FreeConsole();
+            // 控制台句柄随之失效但仍留在标准输入输出里，启动子进程（浏览器、ffmpeg、记事本）时
+            // 会报“句柄无效”。这里只清掉失效的句柄，重定向到文件或管道的保持不变。
+            for id in [-10i32,-11,-12] {
+                let mut flags=0;
+                if GetHandleInformation(GetStdHandle(id as u32),&mut flags)==0 {
+                    SetStdHandle(id as u32,std::ptr::null_mut());
+                }
+            }
+        }}
     }
     logx::init(args.log_path.as_deref());
     let shared = Arc::new(SharedAppState::load_or_init());

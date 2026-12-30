@@ -59,10 +59,13 @@ pub async fn start_panel_server(
 pub fn open_in_browser(url: &str) {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let _ = std::process::Command::new("cmd")
+    if let Err(e) = std::process::Command::new("cmd")
         .args(["/C", "start", "", url])
         .creation_flags(CREATE_NO_WINDOW)
-        .spawn();
+        .spawn()
+    {
+        logx::error("WEB", &format!("Failed opening browser for {}: {}", url, e));
+    }
 }
 
 struct HttpRequest {

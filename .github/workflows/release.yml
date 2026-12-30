@@ -94,6 +94,7 @@ jobs:
           Copy-Item ".\README.md" (Join-Path $stage "README.md") -Force
           Copy-Item ".\README.zh-CN.md" (Join-Path $stage "README.zh-CN.md") -Force
           Copy-Item ".\LICENSE" (Join-Path $stage "LICENSE") -Force
+          Copy-Item ".\THIRD_PARTY_NOTICES.md" (Join-Path $stage "THIRD_PARTY_NOTICES.md") -Force
           Copy-Item ".\assets\fonts\OFL-Inter.txt" (Join-Path $stage "OFL-Inter.txt") -Force
 
           $zipName = "MohangDive-$tag-windows-x64.zip"
@@ -132,7 +133,7 @@ jobs:
             ### Quick Start · 快速上手
             1. Double-click `MohangDive.exe` to launch the always-on-top floating capsule (press `Ctrl+Alt+Space` anytime to toggle).
             2. Click the **sliders icon**, paste your sub2api platform **API Key** and press Enter (right-click the capsule for tools and the Web Control Center at `http://127.0.0.1:17891`).
-            3. Requires Windows 10/11 x64, OpenAI Codex Desktop (for `SkydiveRTC.dll`, or set `SKYDIVE_RTC_DIR`), and `ffmpeg.exe` on `PATH` (or next to `MohangDive.exe`).
+            3. Requires Windows 10/11 x64, outbound UDP, and `ffmpeg.exe` on `PATH` (or next to `MohangDive.exe`).
           files: |
             dist/MohangDive-windows-x64.exe
             dist/MohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip

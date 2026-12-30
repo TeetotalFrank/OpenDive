@@ -652,22 +652,6 @@ impl Default for NOTIFYICONDATAW {
     }
 }
 
-#[repr(C)]
-pub struct WIN32_FIND_DATAW {
-    pub dwFileAttributes: DWORD,
-    pub ftCreationTime: [DWORD; 2],
-    pub ftLastAccessTime: [DWORD; 2],
-    pub ftLastWriteTime: [DWORD; 2],
-    pub nFileSizeHigh: DWORD,
-    pub nFileSizeLow: DWORD,
-    pub dwReserved0: DWORD,
-    pub dwReserved1: DWORD,
-    pub cFileName: [u16; 260],
-    pub cAlternateFileName: [u16; 14],
-}
-
-pub const INVALID_HANDLE_VALUE: HANDLE = (-1isize) as HANDLE;
-
 #[link(name = "user32")]
 extern "system" {
     pub fn GetSystemMetrics(nIndex: i32) -> i32;
@@ -939,10 +923,6 @@ extern "system" {
         lpBytesLeftThisMessage: *mut DWORD,
     ) -> BOOL;
     pub fn GetModuleHandleW(lpModuleName: *const u16) -> HINSTANCE;
-    pub fn SetDllDirectoryW(lpPathName: *const u16) -> BOOL;
-    pub fn FindFirstFileW(lpFileName: *const u16, lpFindFileData: *mut WIN32_FIND_DATAW) -> HANDLE;
-    pub fn FindNextFileW(hFindFile: HANDLE, lpFindFileData: *mut WIN32_FIND_DATAW) -> BOOL;
-    pub fn FindClose(hFindFile: HANDLE) -> BOOL;
     pub fn CreateEventW(
         lpEventAttributes: *mut c_void,
         bManualReset: BOOL,

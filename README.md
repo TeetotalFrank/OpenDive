@@ -54,7 +54,7 @@
 </table>
 
 > **Platform Support**  
-> **MohangDive currently supports Windows (Windows 10 / 11 x64) only.** macOS and Linux clients are not supported yet, because desktop capture, mouse/keyboard injection, and always-on-top floating pill rendering rely directly on native Win32 APIs (GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`), and the WebRTC media layer depends on the Windows `SkydiveRTC.dll`. Core Rust modules (platform access, signaling, `computer.commands` aggregator, and local Web panel) are kept platform-decoupled for future cross-platform backends.
+> **MohangDive currently supports Windows (Windows 10 / 11 x64) only.** macOS and Linux clients are not supported yet, because desktop capture, mouse/keyboard injection, and always-on-top floating pill rendering rely directly on native Win32 APIs (GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`). Core Rust modules (platform access, signaling, `computer.commands` aggregator, and local Web panel) are kept platform-decoupled for future cross-platform backends.
 
 > **Why MohangDive?**  
 > The official Windows `Skydive.exe` has several known networking issues: it strips proxy environment variables on startup, its `FoundationNetworking` + Windows Schannel stack ignores system proxies and frequently fails TLS renegotiation under proxy/TUN setups, it has no retry logic and swallows errors behind a generic `Couldn't connect to Skydive` message, and it writes no local diagnostic logs. MohangDive rewrites the signaling layer and interactive client on top of `rustls` + `HTTP/2`, so sessions connect reliably with low latency behind proxies and TUN setups.
@@ -79,7 +79,7 @@
   - Set the sub2api platform URL and API key in the panel; the key is only ever shown masked.
 - **Reliable `rustls` HTTP/2 Signaling & Low-Latency Real-Time A/V**
   - Automatically reads `HTTPS_PROXY` / `ALL_PROXY` / `HTTP_PROXY` and Windows WinINet proxy settings with IPv4 direct binding, 150 ms local proxy probing, 3.5 s fast failover, and automatic `Bearer` token redaction.
-  - Native Win32 GDI / `PrintWindow` capture → zero-latency H.264 + 48 kHz mono PCM16 FIFO `WaveIn` / WASAPI audio → `SkydiveRTC.dll` / native Rust WebRTC transport, with full RTCP PLI, `inspect` fences, and streaming `computer.commands` execution.
+  - Native Win32 GDI / `PrintWindow` capture → zero-latency H.264 + 48 kHz mono PCM16 FIFO `WaveIn` / WASAPI audio → built-in pure-Rust WebRTC (`webrtc-rs`) with Opus voice, with full RTCP PLI, `inspect` fences, and streaming `computer.commands` execution.
 
 ---
 
@@ -169,7 +169,7 @@ opendive/
     │   └── vfs.rs             # Local sandboxed VFS, atomic VFSPatch applier, tasks & feedback store
     ├── net/
     │   ├── lora.rs            # Optional LoRA / custom gateway health & bridge support
-    │   ├── rtc.rs             # SkydiveRTC.dll & native Rust WebRTC transport wrapper
+    │   ├── rtc.rs             # WebRTC peers based on webrtc-rs (direct & TURN relay)
     │   ├── sub2api.rs         # Platform access: config, URL/key validation, bootstrap & errors
     │   └── signaling.rs       # rustls HTTP/2 signaling client with fast failover & bootstrap extensions
     ├── media/
@@ -203,14 +203,15 @@ opendive/
 ### Platform Support
 
 - **Supported**: **Windows 10 / 11 (x64) only**.
-- **Not yet supported**: **macOS and Linux clients**. Desktop capture, audio input, input injection, and transparent always-on-top rendering call Win32 APIs directly, and the WebRTC runtime relies on Windows `SkydiveRTC.dll`. The core Rust logic and Skydive protocol layer remain cleanly decoupled for future cross-platform media/input backends.
+- **Not yet supported**: **macOS and Linux clients**. Desktop capture, audio input, input injection, and transparent always-on-top rendering call Win32 APIs directly. The core Rust logic and Skydive protocol layer remain cleanly decoupled for future cross-platform media/input backends.
 
 ### Requirements
 
 1. **OS**: Windows 10 / 11 (64-bit x64).
 2. **Platform access**: a sub2api platform URL that serves `POST /realtime/sd`, plus its API key.
-3. **WebRTC Runtime**: OpenAI Codex Desktop installed (MohangDive auto-locates `SkydiveRTC.dll` via `Get-AppxPackage OpenAI.Codex`, or you can set `SKYDIVE_RTC_DIR` / place the DLLs next to `MohangDive.exe`).
-4. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `MohangDive.exe`, or specified via `FFMPEG_PATH`.
+3. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `MohangDive.exe`, or specified via `FFMPEG_PATH`.
+
+WebRTC is built in; OpenAI Codex Desktop is not required. Platform audio and video use UDP only, so allow outbound UDP in your firewall and proxy.
 
 ---
 
@@ -228,7 +229,7 @@ No Rust toolchain required — grab the latest CI-built Windows x64 binary direc
 
 ## Build & Test (From Source)
 
-Verified with the Rust `stable-x86_64-pc-windows-gnu` (MinGW-w64) toolchain (MSVC is also supported):
+Verified with the Rust `stable-x86_64-pc-windows-msvc` toolchain. Compiling the bundled Opus encoder also requires the Visual Studio C++ build tools and CMake on `PATH`; if Visual Studio includes the CMake component, its "x64 Native Tools Command Prompt" provides both.
 
 ```powershell
 # Formatting and static checks (zero warnings)
@@ -337,7 +338,6 @@ python scripts\e2e_workbench.py
 
 ## Troubleshooting
 
-- **`SkydiveRTC.dll` not found**: Make sure OpenAI Codex Desktop is installed, or set `SKYDIVE_RTC_DIR` to the directory containing `SkydiveRTC.dll`.
 - **`ffmpeg.exe` not found**: Install FFmpeg (e.g., `winget install Gyan.FFmpeg`) and ensure it is on `PATH`, or set `FFMPEG_PATH`.
 - **Invalid key, insufficient balance or platform busy**: see the error table above; the server's original error text is written to the log.
 - **"Audio/video channel blocked"**: the bootstrap succeeded but UDP is not reachable. Turn off the proxy's TUN mode or allow outbound UDP in the firewall.
@@ -354,4 +354,4 @@ Inspired and supported by discussions on network troubleshooting, protocol analy
 ## Disclaimer & License
 
 - MohangDive is an independent, community-developed experimental third-party client and is not affiliated with OpenAI. Use it only with accounts and devices you are authorized to access, and comply with the terms of the platform you connect to and of OpenAI.
-- Released under the [MIT License](LICENSE). Bundled open-source fonts (**Inter v4.1** and **JetBrains Mono**) are licensed under the **SIL Open Font License 1.1** (see [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)).
+- Released under the [MIT License](LICENSE). Bundled open-source fonts (**Inter v4.1** and **JetBrains Mono**) are licensed under the **SIL Open Font License 1.1** (see [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)). Other third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

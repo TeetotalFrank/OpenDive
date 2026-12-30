@@ -210,7 +210,12 @@ pub async fn exchange_offer(
     proxy_override: Option<&str>,
 ) -> Result<SignalingAnswer, String> {
     let endpoint = format!("{}/realtime/sd", cfg.base_url);
-    let payload = signaling::build_bootstrap_payload(prompt, offer_sdp, model, reasoning);
+    let mut payload = signaling::build_bootstrap_payload(prompt, offer_sdp, model, reasoning);
+    // 平台上游会逐项校验能力声明，多出 ink 预览或 annotations.clear 时，
+    // 连上后只回 “Invalid value for session.computer.…” 而不创建会话
+    let computer = &mut payload["session"]["computer"];
+    computer["previews"] = serde_json::json!(["label_text"]);
+    computer["command_extensions"] = serde_json::json!(["confirm"]);
     // 本机地址不走代理
     let loopback = Url::parse(&cfg.base_url).is_ok_and(|u| is_loopback(&u));
     let routes = signaling::build_route_plan(if loopback {
@@ -483,6 +488,8 @@ mod tests {
         assert!(req.contains("authorization: bearer sk-local-test-only"));
         assert!(req.contains("user-agent: mohangdive/"));
         assert!(req.contains("content-type: application/json"));
+        assert!(req.contains(r#""previews":["label_text"]"#));
+        assert!(req.contains(r#""command_extensions":["confirm"]"#));
     }
 
     #[tokio::test]
@@ -519,5 +526,50 @@ mod tests {
             api_key: "sk-local-test-only".to_string(),
         };
         assert_eq!(run(&cfg).await.err().as_deref(), Some(MSG_CONNECT));
+    }
+
+    /// 使用本机已保存的平台配置真实建连，收到 `session.created` 即结束；不采集屏幕，不执行指令。
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "需要已保存的平台 API Key 和外网"]
+    async fn live_platform_creates_session() {
+        use crate::net::rtc::{RtcEvent, RtcPeer};
+        use std::sync::atomic::Ordering;
+
+        let settings = crate::core::settings::SettingsStore::load_or_init().settings();
+        let cfg = resolve(&settings).unwrap();
+        let (peer, mut events) = RtcPeer::new().unwrap();
+        let t0 = Instant::now();
+        while !peer.shared().gather_done.load(Ordering::SeqCst)
+            && t0.elapsed() < Duration::from_millis(1500)
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let answer = exchange_offer(
+            &cfg,
+            "",
+            &peer.offer_sdp().unwrap(),
+            &settings.model,
+            &settings.reasoning,
+            settings.proxy_override.as_deref(),
+        )
+        .await
+        .unwrap();
+        peer.set_answer_sdp(&answer.sdp).unwrap();
+        let first = tokio::time::timeout(SESSION_CREATED_TIMEOUT, async {
+            loop {
+                match events.recv().await {
+                    Some(RtcEvent::DataMessage(text)) => {
+                        let v: Value = serde_json::from_str(&text).unwrap();
+                        if matches!(v["type"].as_str(), Some("session.created" | "error")) {
+                            return v;
+                        }
+                    }
+                    other => panic!("channel ended early: {other:?}"),
+                }
+            }
+        })
+        .await
+        .expect("timed out waiting for session.created");
+        assert_eq!(first["type"], "session.created", "{}", first["error"]["message"]);
     }
 }
