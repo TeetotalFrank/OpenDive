@@ -1,8 +1,8 @@
-# MohangDive
+# OpenMohangDive
 
-[![GitHub](https://img.shields.io/badge/GitHub-MARYCOMPLEX%2FOpenDive-181717.svg?logo=github)](https://github.com/MARYCOMPLEX/OpenDive)
-[![CI](https://github.com/MARYCOMPLEX/OpenDive/actions/workflows/ci.yml/badge.svg)](https://github.com/MARYCOMPLEX/OpenDive/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/MARYCOMPLEX/OpenDive?label=Release&color=0284c7)](https://github.com/MARYCOMPLEX/OpenDive/releases/latest)
+[![GitHub](https://img.shields.io/badge/GitHub-TeetotalFrank%2FOpenMohangDive-181717.svg?logo=github)](https://github.com/TeetotalFrank/OpenMohangDive)
+[![CI](https://github.com/TeetotalFrank/OpenMohangDive/actions/workflows/ci.yml/badge.svg)](https://github.com/TeetotalFrank/OpenMohangDive/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/TeetotalFrank/OpenMohangDive?label=Release&color=0284c7)](https://github.com/TeetotalFrank/OpenMohangDive/releases/latest)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
 [![Platform: Windows x64 only](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64%20Only-0078D6.svg)](https://www.microsoft.com/windows)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -10,7 +10,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**MohangDive** (binary: `MohangDive.exe`, repository: OpenDive) is a high-performance **Windows desktop** client written in pure Rust for the Skydive real-time screen-vision and voice computer-use protocol. It achieves full feature parity with official `Skydive.exe` — including **native High-Risk Operation Audit Modals** (`confirm` ClickPause + target reticle ring, Guardian safety approval, and local high-risk action guard), **full-screen `DrawingScene` / `RasterInk` overlays**, **interactive `.skydivecanvas` windows**, **local sandboxed VFS & `TaskNotes` / `Feedback` popups**, **bundled open-source Apple-like typography** (**Inter v4.1** + **Noto Sans SC** + **JetBrains Mono**), and a built-in **"Skydive Flight Deck" Web Control Center**. It connects through a sub2api platform with just a platform URL and API key.
+**OpenMohangDive** (binary: `OpenMohangDive.exe`) is a high-performance **Windows desktop** client written in pure Rust for the Skydive real-time screen-vision and voice computer-use protocol. It achieves full feature parity with official `Skydive.exe` — including **native High-Risk Operation Audit Modals** (`confirm` ClickPause + target reticle ring, Guardian safety approval, and local high-risk action guard), **full-screen `DrawingScene` / `RasterInk` overlays**, **interactive `.skydivecanvas` windows**, **local sandboxed VFS & `TaskNotes` / `Feedback` popups**, **bundled open-source Apple-like typography** (**Inter v4.1** + **Noto Sans SC** + **JetBrains Mono**), and a built-in **"Skydive Flight Deck" Web Control Center**. It connects through a sub2api platform with just a platform URL and API key.
 
 ---
 
@@ -18,7 +18,7 @@
 
 ### Web Control Center — Skydive Flight Deck
 <p align="center">
-  <img src="docs/screenshots/panel-dark-audit.png" alt="MohangDive Skydive Flight Deck Web Control Center" width="96%" />
+  <img src="docs/screenshots/panel-dark-audit.png" alt="OpenMohangDive Skydive Flight Deck Web Control Center" width="96%" />
 </p>
 
 ### Native High-Risk Operation Audit Modals (Dark Obsidian & Light Porcelain)
@@ -54,10 +54,10 @@
 </table>
 
 > **Platform Support**  
-> **MohangDive currently supports Windows (Windows 10 / 11 x64) only.** macOS and Linux clients are not supported yet, because desktop capture, mouse/keyboard injection, and always-on-top floating pill rendering rely directly on native Win32 APIs (GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`). Core Rust modules (platform access, signaling, `computer.commands` aggregator, and local Web panel) are kept platform-decoupled for future cross-platform backends.
+> **OpenMohangDive currently supports Windows (Windows 10 / 11 x64) only.** macOS and Linux clients are not supported yet, because desktop capture, mouse/keyboard injection, and always-on-top floating pill rendering rely directly on native Win32 APIs (GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`). Core Rust modules (platform access, signaling, `computer.commands` aggregator, and local Web panel) are kept platform-decoupled for future cross-platform backends.
 
-> **Why MohangDive?**  
-> The official Windows `Skydive.exe` has several known networking issues: it strips proxy environment variables on startup, its `FoundationNetworking` + Windows Schannel stack ignores system proxies and frequently fails TLS renegotiation under proxy/TUN setups, it has no retry logic and swallows errors behind a generic `Couldn't connect to Skydive` message, and it writes no local diagnostic logs. MohangDive rewrites the signaling layer and interactive client on top of `rustls` + `HTTP/2`, so sessions connect reliably with low latency behind proxies and TUN setups.
+> **Why OpenMohangDive?**  
+> The official Windows `Skydive.exe` has several known networking issues: it strips proxy environment variables on startup, its `FoundationNetworking` + Windows Schannel stack ignores system proxies and frequently fails TLS renegotiation under proxy/TUN setups, it has no retry logic and swallows errors behind a generic `Couldn't connect to Skydive` message, and it writes no local diagnostic logs. OpenMohangDive rewrites the signaling layer and interactive client on top of `rustls` + `HTTP/2`, so sessions connect reliably with low latency behind proxies and TUN setups.
 
 ---
 
@@ -73,7 +73,7 @@
   - **Local Sandboxed VFS, `VFSPatch` & Native Popups**: Manages `preferences.md`, `memory.md`, and `task<N>/notes.md` with atomic `*** Begin Patch` patching, `task.activate` / `task.dismiss` / `task.finish` lifecycle, `computer.label.updated`, `tool.call` → `tool.result.submit`, native always-on-top **TaskNotes** editor popup, **Feedback** diagnostics popup, context menu, system tray, global launcher hotkey (`Ctrl+Alt+Space`), and synthesized chime feedback.
 - **Dual-Theme Glassmorphism & Bundled Open-Source Apple-Like Typography**
   - Pure Rust 2D SDF premultiplied-ARGB frosted glass rendering (`UpdateLayeredWindow`) in **Midnight Obsidian (Dark)** and **Porcelain Mist (Light)** themes with an animated 6-petal Skydive Blossom orb, bottom `SubmissionGlow`, inline reasoning effort chip (`Low`/`Med`/`High`/`XHi`), 4-bar voice waveform, and automatic `WDA_EXCLUDEFROMCAPTURE` capture exclusion.
-  - Bundles SIL OFL 1.1 **Inter v4.1** (open-source counterpart to Apple SF Pro) and **JetBrains Mono** directly inside `MohangDive.exe` via Win32 `AddFontMemResourceEx` and local `/assets/fonts/` routes, paired with baseline-aligned **Noto Sans SC** (PingFang-like open-source CJK) for 100% offline macOS-grade typography.
+  - Bundles SIL OFL 1.1 **Inter v4.1** (open-source counterpart to Apple SF Pro) and **JetBrains Mono** directly inside `OpenMohangDive.exe` via Win32 `AddFontMemResourceEx` and local `/assets/fonts/` routes, paired with baseline-aligned **Noto Sans SC** (PingFang-like open-source CJK) for 100% offline macOS-grade typography.
 - **Built-in Local Web Control Center ("Skydive Flight Deck")**
   - Pure Rust embedded server listening on `http://127.0.0.1:17891` with 6 tabs: Overview & High-Risk Audit, Platform, VFS Memory & Task Notes, Canvas & Screen Annotations, Safety Policy & Settings, and Feedback & Diagnostic Logs.
   - Set the sub2api platform URL and API key in the panel; the key is only ever shown masked.
@@ -85,7 +85,7 @@
 
 ## sub2api Platform Access
 
-MohangDive needs only two things to connect: a **platform URL** and an **API key**. The sub2api deployment must expose `POST /realtime/sd`. The client holds only the platform API key and never touches upstream accounts.
+OpenMohangDive needs only two things to connect: a **platform URL** and an **API key**. The sub2api deployment must expose `POST /realtime/sd`. The client holds only the platform API key and never touches upstream accounts.
 
 The bootstrap runs over HTTPS; video, audio and commands run over UDP. Both must be reachable.
 
@@ -95,13 +95,13 @@ URL and key are each resolved as environment variable → `settings.json` → de
 
 | Setting | `settings.json` field | Environment variable | Default |
 | --- | --- | --- | --- |
-| Platform URL | `platform_url` | `MOHANGDIVE_PLATFORM_URL` | `https://mohang.cc` |
-| API key | `platform_api_key` | `MOHANGDIVE_PLATFORM_KEY` | none, required |
+| Platform URL | `platform_url` | `OPENMOHANGDIVE_PLATFORM_URL` | `https://mohang.cc` |
+| API key | `platform_api_key` | `OPENMOHANGDIVE_PLATFORM_KEY` | none, required |
 | Model | `model` | none | `sd-fast` |
 | Reasoning effort | `reasoning` | none | `low` |
 | Proxy | `proxy_override` | none | auto-detect; `direct` forces a direct connection |
 
-`settings.json` lives in `%APPDATA%\MohangDive\` (or `MOHANGDIVE_HOME`). You can also enter the key in the floating pill (click the sliders icon, paste, press Enter) or on the **Platform** tab of the Web panel.
+`settings.json` lives in `%APPDATA%\OpenMohangDive\` (or `OPENMOHANGDIVE_HOME`). You can also enter the key in the floating pill (click the sliders icon, paste, press Enter) or on the **Platform** tab of the Web panel.
 
 - The URL must be `https`; `http` is allowed only for `127.0.0.1`, `localhost` and `[::1]`.
 - A trailing `/` or `/v1` is stripped. Credentials, query strings and `#` are rejected.
@@ -132,20 +132,20 @@ URL and key are each resolved as environment variable → `settings.json` → de
 
 Served at `http://127.0.0.1:17891`. Right-click the pill and open the Web console, or use the command line:
 
-- `MohangDive.exe --panel`: start the pill and open the panel in the browser.
-- `MohangDive.exe --panel-only`: run only the panel.
-- `MohangDive.exe --panel-port <PORT>`: custom port (default `17891`, falls back to a free loopback port).
+- `OpenMohangDive.exe --panel`: start the pill and open the panel in the browser.
+- `OpenMohangDive.exe --panel-only`: run only the panel.
+- `OpenMohangDive.exe --panel-port <PORT>`: custom port (default `17891`, falls back to a free loopback port).
 
 The panel binds to `127.0.0.1` only, validates the `Host` / `Origin` headers, and never returns the plaintext API key.
 
-> Upgrading from OpenDive: the data directory is now `%APPDATA%\MohangDive\`; settings, notes and recordings in the old directory are not migrated. The old `%APPDATA%\OpenDive\accounts.json` contains account tokens, is no longer used, and can be deleted.
+> Upgrading from OpenDive or MohangDive: environment variables now use the `OPENMOHANGDIVE_` prefix (the old `MOHANGDIVE_` ones are ignored) and the data directory is now `%APPDATA%\OpenMohangDive\`; settings, notes and recordings in the old directory are not migrated. The old `%APPDATA%\OpenDive\accounts.json` contains account tokens, is no longer used, and can be deleted.
 
 ---
 
 ## Project Structure
 
 ```text
-opendive/
+OpenMohangDive/
 ├── Cargo.toml
 ├── LICENSE
 ├── README.md                  # English documentation (default)
@@ -209,7 +209,7 @@ opendive/
 
 1. **OS**: Windows 10 / 11 (64-bit x64).
 2. **Platform access**: a sub2api platform URL that serves `POST /realtime/sd`, plus its API key.
-3. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `MohangDive.exe`, or specified via `FFMPEG_PATH`.
+3. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `OpenMohangDive.exe`, or specified via `FFMPEG_PATH`.
 
 WebRTC is built in; OpenAI Codex Desktop is not required. Platform audio and video use UDP only, so allow outbound UDP in your firewall and proxy.
 
@@ -217,10 +217,10 @@ WebRTC is built in; OpenAI Codex Desktop is not required. Platform audio and vid
 
 ## Download Prebuilt Release (Recommended)
 
-No Rust toolchain required — grab the latest CI-built Windows x64 binary directly from **[GitHub Releases](https://github.com/MARYCOMPLEX/OpenDive/releases/latest)**:
+No Rust toolchain required — grab the latest CI-built Windows x64 binary directly from **[GitHub Releases](https://github.com/TeetotalFrank/OpenMohangDive/releases/latest)**:
 
-1. Download **`MohangDive-<version>-windows-x64.zip`** (portable bundle) or **`MohangDive-windows-x64.exe`** (single standalone executable).
-2. Double-click `MohangDive.exe` to launch the always-on-top floating capsule (click the sliders icon to enter the platform API key; right-click for tools and the local Web panel).
+1. Download **`OpenMohangDive-<version>-windows-x64.zip`** (portable bundle) or **`OpenMohangDive-windows-x64.exe`** (single standalone executable).
+2. Double-click `OpenMohangDive.exe` to launch the always-on-top floating capsule (click the sliders icon to enter the platform API key; right-click for tools and the local Web panel).
 3. Verify file integrity optionally via the accompanying `SHA256SUMS.txt`.
 
 > Releases are automatically built, tested, and published by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) on every `v*` tag push.
@@ -243,7 +243,7 @@ cargo test
 cargo build --release
 ```
 
-The release executable is written to `target\release\MohangDive.exe`.
+The release executable is written to `target\release\OpenMohangDive.exe`.
 
 ---
 
@@ -251,7 +251,7 @@ The release executable is written to `target\release\MohangDive.exe`.
 
 ### 1. Floating Pill Mode (Default)
 
-Double-click `target\release\MohangDive.exe`:
+Double-click `target\release\OpenMohangDive.exe`:
 
 | Action | Description |
 | --- | --- |
@@ -263,17 +263,17 @@ Double-click `target\release\MohangDive.exe`:
 | Press **Esc** | Clear the input box; stop the active session if empty |
 | Drag any blank area of the pill | Reposition the always-on-top floating pill |
 | Click `Retry` | Reconnect with the same task prompt |
-| **Double-click the bottom status bar** | Open the full diagnostic log `MohangDive.log` in Notepad |
+| **Double-click the bottom status bar** | Open the full diagnostic log `OpenMohangDive.log` in Notepad |
 | Click `×` in the top-right corner | Stop the session and exit |
 
 ### 2. Panel-Only & Headless CLI Mode
 
 ```powershell
 # Run only the local Web management panel and open it in the browser
-.\target\release\MohangDive.exe --panel-only --panel --panel-port 17891
+.\target\release\OpenMohangDive.exe --panel-only --panel --panel-port 17891
 
 # Run a headless automated task
-.\target\release\MohangDive.exe --headless --prompt "Open Notepad and type Hello" --timeout 30
+.\target\release\OpenMohangDive.exe --headless --prompt "Open Notepad and type Hello" --timeout 30
 ```
 
 Common flags:
@@ -312,7 +312,7 @@ Enable full-lifecycle recording via `--debug` / `--debug-dir <DIR>`, or by toggl
 
 ```powershell
 # Enable Debug recording from the CLI
-.\target\release\MohangDive.exe --debug --debug-dir D:\mohangdive_recordings
+.\target\release\OpenMohangDive.exe --debug --debug-dir D:\openmohangdive_recordings
 
 # Losslessly mux the recording into a playable MP4 with audio using FFmpeg
 ffmpeg -r 8 -i video.h264 -i audio.wav -c:v copy -c:a aac -shortest session.mp4
@@ -326,8 +326,8 @@ The repository includes a native Win32 interactive workbench at [scripts/e2e_wor
 # Terminal 1: start the verification workbench
 python scripts\e2e_workbench.py
 
-# Terminal 2: run MohangDive to complete verification automatically
-.\target\release\MohangDive.exe --headless --no-mic `
+# Terminal 2: run OpenMohangDive to complete verification automatically
+.\target\release\OpenMohangDive.exe --headless --no-mic `
   --window-title "Skydive E2E Verification Workbench" `
   --proof-file scripts\skydive_e2e_proof.json `
   --timeout 55 `
@@ -341,11 +341,13 @@ python scripts\e2e_workbench.py
 - **`ffmpeg.exe` not found**: Install FFmpeg (e.g., `winget install Gyan.FFmpeg`) and ensure it is on `PATH`, or set `FFMPEG_PATH`.
 - **Invalid key, insufficient balance or platform busy**: see the error table above; the server's original error text is written to the log.
 - **"Audio/video channel blocked"**: the bootstrap succeeded but UDP is not reachable. Turn off the proxy's TUN mode or allow outbound UDP in the firewall.
-- **Inspect detailed network and command logs**: Double-click the bottom status bar of the floating pill, expand the redacted diagnostic log section at the bottom of the Web panel, or open `MohangDive.log` next to `MohangDive.exe` (all `Bearer` tokens are redacted automatically).
+- **Inspect detailed network and command logs**: Double-click the bottom status bar of the floating pill, expand the redacted diagnostic log section at the bottom of the Web panel, or open `OpenMohangDive.log` next to `OpenMohangDive.exe` (all `Bearer` tokens are redacted automatically).
 
 ---
 
 ## Acknowledgements
+
+This project is built on **[MARYCOMPLEX/OpenDive](https://github.com/MARYCOMPLEX/OpenDive)**. Many thanks to the original author for the open-source work.
 
 Inspired and supported by discussions on network troubleshooting, protocol analysis, and engineering sharing in the **[Linux DO community](https://linux.do/)**.
 
@@ -353,5 +355,5 @@ Inspired and supported by discussions on network troubleshooting, protocol analy
 
 ## Disclaimer & License
 
-- MohangDive is an independent, community-developed experimental third-party client and is not affiliated with OpenAI. Use it only with accounts and devices you are authorized to access, and comply with the terms of the platform you connect to and of OpenAI.
+- OpenMohangDive is an independent, community-developed experimental third-party client and is not affiliated with OpenAI. Use it only with accounts and devices you are authorized to access, and comply with the terms of the platform you connect to and of OpenAI.
 - Released under the [MIT License](LICENSE). Bundled open-source fonts (**Inter v4.1** and **JetBrains Mono**) are licensed under the **SIL Open Font License 1.1** (see [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)). Other third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

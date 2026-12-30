@@ -675,7 +675,7 @@ impl AppState {
             add(CMD_OPEN_PANEL, "打开 Web 管理控制台 (Settings)…", false);
             add(CMD_OPEN_LOGS, "查看本地脱敏诊断日志…", false);
             sep();
-            add(CMD_QUIT, "退出 MohangDive", false);
+            add(CMD_QUIT, "退出 OpenMohangDive", false);
 
             let _ = win32::SetForegroundWindow(self.hwnd);
             let cmd = win32::TrackPopupMenu(
@@ -1654,7 +1654,7 @@ impl AppState {
             nid.uFlags = win32::NIF_MESSAGE | win32::NIF_ICON | win32::NIF_TIP;
             nid.uCallbackMessage = WM_TRAY_ICON;
             nid.hIcon = win32::LoadIconW(ptr::null_mut(), win32::IDI_APPLICATION);
-            let tip = win32::wide("MohangDive · Skydive AI 桌面助手（右键菜单）");
+            let tip = win32::wide("OpenMohangDive · Skydive AI 桌面助手（右键菜单）");
             let n = tip.len().min(nid.szTip.len() - 1);
             nid.szTip[..n].copy_from_slice(&tip[..n]);
             if win32::Shell_NotifyIconW(win32::NIM_ADD, &nid) != 0 {
@@ -1699,7 +1699,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
             .unwrap_or_else(|| init_settings.theme.clone());
         let palette = ThemePalette::resolve(&theme_setting);
 
-        let class_name = win32::wide("MohangDiveFloatingPill");
+        let class_name = win32::wide("OpenMohangDiveFloatingPill");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: win32::CS_DBLCLKS,
@@ -1716,7 +1716,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
         };
         win32::RegisterClassExW(&wc);
 
-        let title = win32::wide("MohangDive");
+        let title = win32::wide("OpenMohangDive");
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_TOPMOST
                 | win32::WS_EX_LAYERED

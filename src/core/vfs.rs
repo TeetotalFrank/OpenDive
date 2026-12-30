@@ -7,7 +7,7 @@
 //! - Rejects path traversal (`..`), absolute/drive paths, control characters, and Windows
 //!   reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM0..COM9`, `LPT0..LPT9`).
 //! - Full `VFSPatch` transaction parser (`*** Begin Patch` .. `*** End Patch` with Add/Update/Delete).
-//! - Persists cleanly under `%APPDATA%\MohangDive\vfs\` and `%APPDATA%\MohangDive\workspace.json`.
+//! - Persists cleanly under `%APPDATA%\OpenMohangDive\vfs\` and `%APPDATA%\OpenMohangDive\workspace.json`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -107,7 +107,7 @@ impl VfsStore {
             .or_insert_with(|| VfsFileEntry {
                 path: "preferences.md".to_string(),
                 task_id: 0,
-                contents: "# MohangDive Preferences\n\n- Language: zh-CN / en-US\n- High-risk operations require explicit confirmation.\n".to_string(),
+                contents: "# OpenMohangDive Preferences\n\n- Language: zh-CN / en-US\n- High-risk operations require explicit confirmation.\n".to_string(),
                 touched_unix: now,
             });
         ws.files
@@ -115,7 +115,7 @@ impl VfsStore {
             .or_insert_with(|| VfsFileEntry {
                 path: "memory.md".to_string(),
                 task_id: 0,
-                contents: "# MohangDive Memory\n\nLong-term notes and user preferences remembered across Skydive tasks.\n".to_string(),
+                contents: "# OpenMohangDive Memory\n\nLong-term notes and user preferences remembered across Skydive tasks.\n".to_string(),
                 touched_unix: now,
             });
 
@@ -388,7 +388,7 @@ impl VfsStore {
             VfsFileEntry {
                 path: "memory.md".to_string(),
                 task_id: 0,
-                contents: "# MohangDive Memory\n\nMemory reset by user.\n".to_string(),
+                contents: "# OpenMohangDive Memory\n\nMemory reset by user.\n".to_string(),
                 touched_unix: now,
             },
         );

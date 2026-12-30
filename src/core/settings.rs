@@ -166,7 +166,7 @@ impl SharedAppState {
 }
 
 pub fn app_data_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("MOHANGDIVE_HOME") {
+    if let Ok(dir) = std::env::var("OPENMOHANGDIVE_HOME") {
         let trimmed = dir.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -174,13 +174,13 @@ pub fn app_data_dir() -> PathBuf {
     }
     if let Ok(appdata) = std::env::var("APPDATA") {
         if !appdata.trim().is_empty() {
-            return PathBuf::from(appdata).join("MohangDive");
+            return PathBuf::from(appdata).join("OpenMohangDive");
         }
     }
     if let Ok(profile) = std::env::var("USERPROFILE") {
-        return PathBuf::from(profile).join(".mohangdive");
+        return PathBuf::from(profile).join(".openmohangdive");
     }
-    PathBuf::from(".mohangdive")
+    PathBuf::from(".openmohangdive")
 }
 
 /// 去掉首尾空白；空字符串视为未设置。
@@ -299,7 +299,7 @@ mod tests {
 
     fn temp_store() -> (SettingsStore, PathBuf) {
         let dir = std::env::temp_dir().join(format!(
-            "mohangdive_settings_test_{}",
+            "openmohangdive_settings_test_{}",
             uuid::Uuid::new_v4().simple()
         ));
         (SettingsStore::load_from_dir(dir.clone()), dir)

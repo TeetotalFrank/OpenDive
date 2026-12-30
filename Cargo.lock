@@ -936,26 +936,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mohangdive"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "bytes",
- "opendive-mf-h264-review",
- "opendive-rust-media-transport",
- "opus",
- "reqwest",
- "ring",
- "rtc",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
- "webrtc",
- "windows",
-]
-
-[[package]]
 name = "munge"
 version = "0.4.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1067,6 +1047,26 @@ dependencies = [
  "serde_json",
  "tokio",
  "webrtc",
+]
+
+[[package]]
+name = "openmohangdive"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "opendive-mf-h264-review",
+ "opendive-rust-media-transport",
+ "opus",
+ "reqwest",
+ "ring",
+ "rtc",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+ "webrtc",
+ "windows",
 ]
 
 [[package]]

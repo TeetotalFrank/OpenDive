@@ -12,10 +12,10 @@ pub fn init(path: Option<&str>) {
         .or_else(|| {
             std::env::current_exe().ok().and_then(|p| {
                 p.parent()
-                    .map(|dir| dir.join("MohangDive.log").to_string_lossy().to_string())
+                    .map(|dir| dir.join("OpenMohangDive.log").to_string_lossy().to_string())
             })
         })
-        .unwrap_or_else(|| "MohangDive.log".to_string());
+        .unwrap_or_else(|| "OpenMohangDive.log".to_string());
 
     let file = OpenOptions::new()
         .create(true)
@@ -27,7 +27,7 @@ pub fn init(path: Option<&str>) {
 }
 
 pub fn log_path() -> &'static str {
-    LOG_PATH.get().map(|s| s.as_str()).unwrap_or("MohangDive.log")
+    LOG_PATH.get().map(|s| s.as_str()).unwrap_or("OpenMohangDive.log")
 }
 
 fn redact(msg: &str) -> String {

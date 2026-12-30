@@ -791,7 +791,7 @@ fn run_review_modal_window(review: PendingReview, broker: Arc<ReviewBroker>, the
             (((scr_w - win_w) / 2).max(20), ((scr_h - win_h) / 3).max(40))
         };
 
-        let cls = win32::wide("MohangDiveReviewModal");
+        let cls = win32::wide("OpenMohangDiveReviewModal");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: win32::CS_DBLCLKS,
@@ -808,7 +808,7 @@ fn run_review_modal_window(review: PendingReview, broker: Arc<ReviewBroker>, the
         };
         win32::RegisterClassExW(&wc);
 
-        let title = win32::wide("MohangDive · 高危操作安全审核");
+        let title = win32::wide("OpenMohangDive · 高危操作安全审核");
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_TOPMOST | win32::WS_EX_LAYERED | win32::WS_EX_TOOLWINDOW,
             cls.as_ptr(),

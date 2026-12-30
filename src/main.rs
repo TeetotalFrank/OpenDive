@@ -1,4 +1,4 @@
-//! MohangDive: High-performance Rust Windows client for Skydive-protocol realtime desktop control.
+//! OpenMohangDive: High-performance Rust Windows client for Skydive-protocol realtime desktop control.
 //!
 //! Architecture:
 //! - `core/`     : Settings & shared state, logging, proxy detection, safety review, session orchestrator
@@ -221,10 +221,10 @@ fn parse_args() -> CliArgs {
 
 fn print_help() {
     println!(
-        "MohangDive — Skydive-protocol realtime desktop client (sub2api platform)\n\
+        "OpenMohangDive — Skydive-protocol realtime desktop client (sub2api platform)\n\
          \n\
          USAGE:\n\
-           MohangDive.exe [OPTIONS]\n\
+           OpenMohangDive.exe [OPTIONS]\n\
          \n\
          OPTIONS:\n\
            --panel                    Open local Web Management Panel in browser on launch\n\
@@ -253,9 +253,9 @@ fn print_help() {
            -h, --help                 Show this help message\n\
          \n\
          ENVIRONMENT:\n\
-           MOHANGDIVE_PLATFORM_URL    sub2api platform URL (default: https://mohang.cc)\n\
-           MOHANGDIVE_PLATFORM_KEY    sub2api platform API key\n\
-           MOHANGDIVE_HOME            Custom data directory"
+           OPENMOHANGDIVE_PLATFORM_URL    sub2api platform URL (default: https://mohang.cc)\n\
+           OPENMOHANGDIVE_PLATFORM_KEY    sub2api platform API key\n\
+           OPENMOHANGDIVE_HOME            Custom data directory"
     );
 }
 

@@ -1,4 +1,4 @@
-//! HTTP client for self-hosted MohangDive Qwen3-Omni-30B-A3B LoRA server (`/health`, `/v1/models`, `/v1/opendive/act`).
+//! HTTP client for self-hosted OpenMohangDive Qwen3-Omni-30B-A3B LoRA server (`/health`, `/v1/models`, `/v1/opendive/act`).
 
 use crate::core::logx;
 use crate::net::signaling;
@@ -135,7 +135,7 @@ pub async fn probe_lora_health(
         let t0 = Instant::now();
         match client
             .get(&health_url)
-            .header("User-Agent", "MohangDive/0.1")
+            .header("User-Agent", "OpenMohangDive/0.1")
             .send()
             .await
         {
@@ -147,7 +147,7 @@ pub async fn probe_lora_health(
                     .map_err(|e| format!("Invalid /health JSON: {}", e))?;
 
                 // Verify API key against /v1/models
-                let mut req_m = client.get(&models_url).header("User-Agent", "MohangDive/0.1");
+                let mut req_m = client.get(&models_url).header("User-Agent", "OpenMohangDive/0.1");
                 if let Some(k) = api_key.map(str::trim).filter(|s| !s.is_empty()) {
                     req_m = req_m.header("Authorization", format!("Bearer {}", k));
                 }
@@ -262,7 +262,7 @@ pub async fn call_opendive_act(
         idx += 1;
         let mut req = client
             .post(&url)
-            .header("User-Agent", "MohangDive/0.1")
+            .header("User-Agent", "OpenMohangDive/0.1")
             .json(&body);
         if let Some(k) = api_key.map(str::trim).filter(|s| !s.is_empty()) {
             req = req.header("Authorization", format!("Bearer {}", k));

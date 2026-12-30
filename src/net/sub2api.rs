@@ -10,14 +10,14 @@ use serde_json::Value;
 use std::time::{Duration, Instant};
 
 pub const DEFAULT_PLATFORM_URL: &str = "https://mohang.cc";
-pub const ENV_PLATFORM_URL: &str = "MOHANGDIVE_PLATFORM_URL";
-pub const ENV_PLATFORM_KEY: &str = "MOHANGDIVE_PLATFORM_KEY";
+pub const ENV_PLATFORM_URL: &str = "OPENMOHANGDIVE_PLATFORM_URL";
+pub const ENV_PLATFORM_KEY: &str = "OPENMOHANGDIVE_PLATFORM_KEY";
 /// 应用 answer 后必须在此时间内收到 `session.created`。
 pub const SESSION_CREATED_TIMEOUT: Duration = Duration::from_secs(8);
 
 const REQUEST_TIMEOUT_SECS: u64 = 30;
 const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
-const USER_AGENT: &str = concat!("mohangDive/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("OpenMohangDive/", env!("CARGO_PKG_VERSION"));
 
 pub const MSG_HTTPS_REQUIRED: &str = "平台地址必须使用 https";
 pub const MSG_BAD_URL: &str = "平台地址格式不正确";
@@ -486,7 +486,7 @@ mod tests {
         let req = seen.await.unwrap().to_ascii_lowercase();
         assert!(req.starts_with("post /realtime/sd http/1.1"));
         assert!(req.contains("authorization: bearer sk-local-test-only"));
-        assert!(req.contains("user-agent: mohangdive/"));
+        assert!(req.contains("user-agent: openmohangdive/"));
         assert!(req.contains("content-type: application/json"));
         assert!(req.contains(r#""previews":["label_text"]"#));
         assert!(req.contains(r#""command_extensions":["confirm"]"#));

@@ -4,7 +4,7 @@
 //! - Creates floating `.skydivecanvas` windows visible in screen capture (`WDA_NONE`) so both
 //!   the user and the Skydive model can collaborate visually.
 //! - Supports drawing strokes, rects, circles, labels, clearing, and saving copies (`*.skydivecanvas` + `.png`)
-//!   into `%APPDATA%\MohangDive\canvases\`.
+//!   into `%APPDATA%\OpenMohangDive\canvases\`.
 
 use crate::core::settings::app_data_dir;
 use crate::core::logx;
@@ -421,7 +421,7 @@ fn run_canvas_window(id: String) {
             None => return,
         };
         let hinst = win32::GetModuleHandleW(ptr::null());
-        let cls = win32::wide("MohangDiveCanvasWindow");
+        let cls = win32::wide("OpenMohangDiveCanvasWindow");
         let wc = win32::WNDCLASSEXW {
             cbSize: std::mem::size_of::<win32::WNDCLASSEXW>() as u32,
             style: win32::CS_DBLCLKS,
@@ -438,7 +438,7 @@ fn run_canvas_window(id: String) {
         };
         win32::RegisterClassExW(&wc);
 
-        let wtitle = win32::wide(&format!("{} — MohangDive Canvas", doc.title));
+        let wtitle = win32::wide(&format!("{} — OpenMohangDive Canvas", doc.title));
         let hwnd = win32::CreateWindowExW(
             win32::WS_EX_LAYERED | win32::WS_EX_TOPMOST,
             cls.as_ptr(),
