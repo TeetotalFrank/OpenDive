@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MohangDive · Skydive Flight Deck 控制台</title>
+  <title>OpenMohangDive · Skydive Flight Deck 控制台</title>
   <style>
     @font-face {
       font-family: "Inter";
@@ -577,7 +577,7 @@
           </svg>
         </div>
         <div>
-          <h1>MohangDive · Skydive Flight Deck</h1>
+          <h1>OpenMohangDive · Skydive Flight Deck</h1>
           <div class="brand-sub">对齐官方 Skydive 全量工具 · 高危操作安全审核 · 标注/画布/VFS · 平台接入控制台</div>
         </div>
       </div>
@@ -879,7 +879,7 @@
           <label class="check-row"><input id="set-debug" type="checkbox"> 开启 Debug 全生命周期录制（H.264 + WAV + JSONL）</label>
           <div class="field" style="margin-block-start:8px">
             <label for="set-debug-dir">Debug 录制目录（留空存至数据目录 recordings\）</label>
-            <input id="set-debug-dir" type="text" placeholder="例如 D:\mohangdive_recordings">
+            <input id="set-debug-dir" type="text" placeholder="例如 D:\openmohangdive_recordings">
           </div>
           <div class="row"><button type="button" class="primary btn-save-all">保存全部配置</button></div>
         </div>
@@ -927,7 +927,7 @@
     </section>
 
     <footer>
-      <span><a href="https://github.com/MARYCOMPLEX/OpenDive" target="_blank" rel="noopener noreferrer">MohangDive</a> · 纯 Rust 高性能 Skydive 客户端 · 仅限 127.0.0.1 回环访问</span>
+      <span><a href="https://github.com/TeetotalFrank/OpenMohangDive" target="_blank" rel="noopener noreferrer">OpenMohangDive</a> · 纯 Rust 高性能 Skydive 客户端 · 仅限 127.0.0.1 回环访问</span>
       <span>完整对齐官方 Skydive 确认门 / Guardian 审核 / Drawing / Ink / Canvas / VFS 协议</span>
     </footer>
   </div>
@@ -951,7 +951,7 @@
     <textarea id="patch-input" style="min-block-size:180px" placeholder="*** Begin Patch
 *** Update File: memory.md
 @@
- # MohangDive Memory
+ # OpenMohangDive Memory
 +新增记忆条目
 *** End Patch"></textarea>
     <form method="dialog" class="dialog-actions">
@@ -1078,8 +1078,8 @@
       $('platform-url-effective').textContent = p.url;
       $('platform-key-effective').textContent = p.key_preview || '未填写';
       const env = [];
-      if (p.url_from_env) env.push('MOHANGDIVE_PLATFORM_URL');
-      if (p.key_from_env) env.push('MOHANGDIVE_PLATFORM_KEY');
+      if (p.url_from_env) env.push('OPENMOHANGDIVE_PLATFORM_URL');
+      if (p.key_from_env) env.push('OPENMOHANGDIVE_PLATFORM_KEY');
       $('platform-env-note').textContent = env.length ? `环境变量 ${env.join('、')} 已设置，优先于此处保存的值。` : '';
     }
 

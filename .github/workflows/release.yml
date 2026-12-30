@@ -69,10 +69,10 @@ jobs:
 
       - name: Verify release executable
         run: |
-          $exe = ".\target\release\MohangDive.exe"
+          $exe = ".\target\release\OpenMohangDive.exe"
           if (-not (Test-Path $exe)) { throw "Missing binary: $exe" }
           & $exe --help
-          if ($LASTEXITCODE -ne 0) { throw "MohangDive.exe --help failed ($LASTEXITCODE)" }
+          if ($LASTEXITCODE -ne 0) { throw "OpenMohangDive.exe --help failed ($LASTEXITCODE)" }
           $shot = Join-Path $env:RUNNER_TEMP "release_audit_smoke.png"
           & $exe --preview-theme dark --preview-audit-screenshot $shot
           if ($LASTEXITCODE -ne 0) { throw "Audit preview failed ($LASTEXITCODE)" }
@@ -86,18 +86,18 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
           # Copy standalone binary
-          $standaloneExe = Join-Path $dist "MohangDive-windows-x64.exe"
-          Copy-Item ".\target\release\MohangDive.exe" $standaloneExe -Force
+          $standaloneExe = Join-Path $dist "OpenMohangDive-windows-x64.exe"
+          Copy-Item ".\target\release\OpenMohangDive.exe" $standaloneExe -Force
 
           # Build clean portable ZIP bundle
-          Copy-Item ".\target\release\MohangDive.exe" (Join-Path $stage "MohangDive.exe") -Force
+          Copy-Item ".\target\release\OpenMohangDive.exe" (Join-Path $stage "OpenMohangDive.exe") -Force
           Copy-Item ".\README.md" (Join-Path $stage "README.md") -Force
           Copy-Item ".\README.zh-CN.md" (Join-Path $stage "README.zh-CN.md") -Force
           Copy-Item ".\LICENSE" (Join-Path $stage "LICENSE") -Force
           Copy-Item ".\THIRD_PARTY_NOTICES.md" (Join-Path $stage "THIRD_PARTY_NOTICES.md") -Force
           Copy-Item ".\assets\fonts\OFL-Inter.txt" (Join-Path $stage "OFL-Inter.txt") -Force
 
-          $zipName = "MohangDive-$tag-windows-x64.zip"
+          $zipName = "OpenMohangDive-$tag-windows-x64.zip"
           $zipPath = Join-Path $dist $zipName
           Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
           Remove-Item -Recurse -Force $stage
@@ -119,22 +119,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: MohangDive ${{ steps.meta.outputs.tag }} (Windows x64)
+          name: OpenMohangDive ${{ steps.meta.outputs.tag }} (Windows x64)
           prerelease: ${{ steps.meta.outputs.prerelease }}
           generate_release_notes: true
           make_latest: ${{ steps.meta.outputs.prerelease == 'false' }}
           body: |
             ## Downloads · 发行版下载（Windows 10 / 11 x64）
 
-            - **`MohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip`** — Portable package containing `MohangDive.exe`, documentation, and open-source font licenses (**Recommended** / 推荐下载解压即用).
-            - **`MohangDive-windows-x64.exe`** — Single standalone executable (download and double-click to launch / 单文件绿色版，下载双击即可运行).
+            - **`OpenMohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip`** — Portable package containing `OpenMohangDive.exe`, documentation, and open-source font licenses (**Recommended** / 推荐下载解压即用).
+            - **`OpenMohangDive-windows-x64.exe`** — Single standalone executable (download and double-click to launch / 单文件绿色版，下载双击即可运行).
             - **`SHA256SUMS.txt`** — SHA-256 verification checksums.
 
             ### Quick Start · 快速上手
-            1. Double-click `MohangDive.exe` to launch the always-on-top floating capsule (press `Ctrl+Alt+Space` anytime to toggle).
+            1. Double-click `OpenMohangDive.exe` to launch the always-on-top floating capsule (press `Ctrl+Alt+Space` anytime to toggle).
             2. Click the **sliders icon**, paste your sub2api platform **API Key** and press Enter (right-click the capsule for tools and the Web Control Center at `http://127.0.0.1:17891`).
-            3. Requires Windows 10/11 x64, outbound UDP, and `ffmpeg.exe` on `PATH` (or next to `MohangDive.exe`).
+            3. Requires Windows 10/11 x64, outbound UDP, and `ffmpeg.exe` on `PATH` (or next to `OpenMohangDive.exe`).
           files: |
-            dist/MohangDive-windows-x64.exe
-            dist/MohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip
+            dist/OpenMohangDive-windows-x64.exe
+            dist/OpenMohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip
             dist/SHA256SUMS.txt

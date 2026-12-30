@@ -71,7 +71,7 @@ const AUDIO_QUEUE: usize = 25;
 const VIDEO_QUEUE: usize = 32;
 
 /// SDP 里的媒体流名称
-const STREAM_ID: &str = "MohangDive";
+const STREAM_ID: &str = "OpenMohangDive";
 
 type Peer = Arc<dyn PeerConnection>;
 

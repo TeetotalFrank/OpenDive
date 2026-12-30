@@ -1,8 +1,8 @@
-# MohangDive
+# OpenMohangDive
 
-[![GitHub](https://img.shields.io/badge/GitHub-MARYCOMPLEX%2FOpenDive-181717.svg?logo=github)](https://github.com/MARYCOMPLEX/OpenDive)
-[![CI](https://github.com/MARYCOMPLEX/OpenDive/actions/workflows/ci.yml/badge.svg)](https://github.com/MARYCOMPLEX/OpenDive/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/MARYCOMPLEX/OpenDive?label=Release&color=0284c7)](https://github.com/MARYCOMPLEX/OpenDive/releases/latest)
+[![GitHub](https://img.shields.io/badge/GitHub-TeetotalFrank%2FOpenMohangDive-181717.svg?logo=github)](https://github.com/TeetotalFrank/OpenMohangDive)
+[![CI](https://github.com/TeetotalFrank/OpenMohangDive/actions/workflows/ci.yml/badge.svg)](https://github.com/TeetotalFrank/OpenMohangDive/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/TeetotalFrank/OpenMohangDive?label=Release&color=0284c7)](https://github.com/TeetotalFrank/OpenMohangDive/releases/latest)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
 [![Platform: Windows x64 only](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64%20Only-0078D6.svg)](https://www.microsoft.com/windows)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -10,7 +10,7 @@
 
 [English](README.md) | **简体中文**
 
-**MohangDive**（程序名 `MohangDive.exe`，仓库名 OpenDive）是一款用纯 Rust 编写的高性能 **Windows 桌面**客户端，使用 Skydive 实时屏幕视觉与语音计算机操控（Computer-Use）协议。现已完整对齐官方 `Skydive.exe` 全量工具与原生弹窗体系 —— 内置**三层高危操作审核弹窗**（`confirm` 确认门 + 屏幕目标瞄准环、Guardian 安全审查卡片、本地高危守卫）、**全屏透明 `DrawingScene` / `RasterInk` 标注层**、**交互式 `.skydivecanvas` 画布窗**、**本地沙箱 VFS 与 `TaskNotes` / `Feedback` 原生弹窗**、**内嵌开源类苹果字体**（**Inter v4.1** + **Noto Sans SC** + **JetBrains Mono**），以及 **Skydive Flight Deck 本地控制中心**。通过 sub2api 平台接入，只需平台地址和 API Key。
+**OpenMohangDive**（程序名 `OpenMohangDive.exe`）是一款用纯 Rust 编写的高性能 **Windows 桌面**客户端，使用 Skydive 实时屏幕视觉与语音计算机操控（Computer-Use）协议。现已完整对齐官方 `Skydive.exe` 全量工具与原生弹窗体系 —— 内置**三层高危操作审核弹窗**（`confirm` 确认门 + 屏幕目标瞄准环、Guardian 安全审查卡片、本地高危守卫）、**全屏透明 `DrawingScene` / `RasterInk` 标注层**、**交互式 `.skydivecanvas` 画布窗**、**本地沙箱 VFS 与 `TaskNotes` / `Feedback` 原生弹窗**、**内嵌开源类苹果字体**（**Inter v4.1** + **Noto Sans SC** + **JetBrains Mono**），以及 **Skydive Flight Deck 本地控制中心**。通过 sub2api 平台接入，只需平台地址和 API Key。
 
 ---
 
@@ -18,7 +18,7 @@
 
 ### Skydive Flight Deck 本地控制中心
 <p align="center">
-  <img src="docs/screenshots/panel-dark-audit.png" alt="MohangDive Skydive Flight Deck 控制中心" width="96%" />
+  <img src="docs/screenshots/panel-dark-audit.png" alt="OpenMohangDive Skydive Flight Deck 控制中心" width="96%" />
 </p>
 
 ### 原生高危操作安全审核弹窗（暗夜黑曜石 & 浅瓷柔雾双主题）
@@ -54,10 +54,10 @@
 </table>
 
 > **平台支持说明（Platform Support）**  
-> **MohangDive 目前仅支持 Windows（Windows 10 / 11 x64）平台**，暂不支持 macOS 与 Linux 客户端。原因在于桌面采集、键鼠输入执行、置顶悬浮窗渲染直接基于原生 Win32 API（GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`）。核心 Rust 协议模块（平台接入、信令层、`computer.commands` 聚合器与本地 Web 面板）已保持平台解耦设计，便于未来扩展跨平台后端。
+> **OpenMohangDive 目前仅支持 Windows（Windows 10 / 11 x64）平台**，暂不支持 macOS 与 Linux 客户端。原因在于桌面采集、键鼠输入执行、置顶悬浮窗渲染直接基于原生 Win32 API（GDI / `PrintWindow` / `WaveIn` / `SendInput` / `UpdateLayeredWindow`）。核心 Rust 协议模块（平台接入、信令层、`computer.commands` 聚合器与本地 Web 面板）已保持平台解耦设计，便于未来扩展跨平台后端。
 
-> **为什么需要 MohangDive？**  
-> 官方 Windows 版 `Skydive.exe` 存在若干已知网络层问题（启动时剥离代理环境变量、底层 `FoundationNetworking` + Windows Schannel 忽略系统代理并容易在代理/TUN 环境下触发 TLS 重协商失败、无重试且吞掉全部报错仅显示 `Couldn't connect to Skydive`、无本地诊断日志）。MohangDive 使用 `rustls` + `HTTP/2` 重写了信令层与全套交互客户端，在代理和 TUN 环境下也能稳定、低延迟地建连。
+> **为什么需要 OpenMohangDive？**  
+> 官方 Windows 版 `Skydive.exe` 存在若干已知网络层问题（启动时剥离代理环境变量、底层 `FoundationNetworking` + Windows Schannel 忽略系统代理并容易在代理/TUN 环境下触发 TLS 重协商失败、无重试且吞掉全部报错仅显示 `Couldn't connect to Skydive`、无本地诊断日志）。OpenMohangDive 使用 `rustls` + `HTTP/2` 重写了信令层与全套交互客户端，在代理和 TUN 环境下也能稳定、低延迟地建连。
 
 ---
 
@@ -85,7 +85,7 @@
 
 ## sub2api 平台接入
 
-MohangDive 接入 sub2api 只需要两项：**平台地址**和 **API Key**。对接的 sub2api 须提供 `POST /realtime/sd` 接口。客户端只持有平台 API Key，不接触上游账号。
+OpenMohangDive 接入 sub2api 只需要两项：**平台地址**和 **API Key**。对接的 sub2api 须提供 `POST /realtime/sd` 接口。客户端只持有平台 API Key，不接触上游账号。
 
 建连走 HTTPS，画面、语音和指令走 UDP，两者都要能通。
 
@@ -95,13 +95,13 @@ MohangDive 接入 sub2api 只需要两项：**平台地址**和 **API Key**。�
 
 | 配置 | `settings.json` 字段 | 环境变量 | 默认值 |
 | --- | --- | --- | --- |
-| 平台地址 | `platform_url` | `MOHANGDIVE_PLATFORM_URL` | `https://mohang.cc` |
-| API Key | `platform_api_key` | `MOHANGDIVE_PLATFORM_KEY` | 无，必须填写 |
+| 平台地址 | `platform_url` | `OPENMOHANGDIVE_PLATFORM_URL` | `https://mohang.cc` |
+| API Key | `platform_api_key` | `OPENMOHANGDIVE_PLATFORM_KEY` | 无，必须填写 |
 | 模型 | `model` | 无 | `sd-fast` |
 | 推理强度 | `reasoning` | 无 | `low` |
 | 网络代理 | `proxy_override` | 无 | 自动检测；填 `direct` 强制直连 |
 
-`settings.json` 位于 `%APPDATA%\MohangDive\`，设置了 `MOHANGDIVE_HOME` 时改用该目录。API Key 也可以在浮窗里填写（点击滑块图标，粘贴后按回车），或在 Web 管理面板的「平台接入」页填写。
+`settings.json` 位于 `%APPDATA%\OpenMohangDive\`，设置了 `OPENMOHANGDIVE_HOME` 时改用该目录。API Key 也可以在浮窗里填写（点击滑块图标，粘贴后按回车），或在 Web 管理面板的「平台接入」页填写。
 
 - 地址必须是 `https`，只有本机地址（`127.0.0.1`、`localhost`、`[::1]`）可以用 `http`。
 - 地址末尾的 `/` 或 `/v1` 会自动去掉；不能带用户名、密码、查询参数或 `#`。
@@ -132,20 +132,20 @@ MohangDive 接入 sub2api 只需要两项：**平台地址**和 **API Key**。�
 
 默认地址 `http://127.0.0.1:17891`。在浮窗上单击右键选择「打开 Web 管理控制台」，或使用命令行：
 
-- `MohangDive.exe --panel`：启动浮窗的同时在浏览器打开面板。
-- `MohangDive.exe --panel-only`：仅运行面板（不启动浮窗）。
-- `MohangDive.exe --panel-port <PORT>`：自定义端口（默认 `17891`，被占用时回退到其他回环端口）。
+- `OpenMohangDive.exe --panel`：启动浮窗的同时在浏览器打开面板。
+- `OpenMohangDive.exe --panel-only`：仅运行面板（不启动浮窗）。
+- `OpenMohangDive.exe --panel-port <PORT>`：自定义端口（默认 `17891`，被占用时回退到其他回环端口）。
 
 面板只监听 `127.0.0.1`，校验 `Host` / `Origin` 请求头，接口永远不返回明文 API Key。
 
-> 从 OpenDive 升级：配置目录改为 `%APPDATA%\MohangDive\`，旧目录里的设置、笔记和录像不会自动迁移。旧的 `%APPDATA%\OpenDive\accounts.json` 含账号令牌，不再使用，可自行删除。
+> 从 OpenDive 或 MohangDive 升级：环境变量前缀改为 `OPENMOHANGDIVE_`（旧的 `MOHANGDIVE_` 不再生效），配置目录改为 `%APPDATA%\OpenMohangDive\`，旧目录里的设置、笔记和录像不会自动迁移。旧的 `%APPDATA%\OpenDive\accounts.json` 含账号令牌，不再使用，可自行删除。
 
 ---
 
 ## 目录结构
 
 ```text
-opendive/
+OpenMohangDive/
 ├── Cargo.toml
 ├── LICENSE
 ├── README.md                  # 英文说明文档（默认）
@@ -217,10 +217,10 @@ WebRTC 已内置，无需安装 OpenAI Codex 桌面版。连接平台时音视�
 
 ## 下载预编译发行版（推荐）
 
-无需安装 Rust 工具链，直接前往 **[GitHub Releases](https://github.com/MARYCOMPLEX/OpenDive/releases/latest)** 下载 CI 自动编译发布的 Windows x64 绿色发行版：
+无需安装 Rust 工具链，直接前往 **[GitHub Releases](https://github.com/TeetotalFrank/OpenMohangDive/releases/latest)** 下载 CI 自动编译发布的 Windows x64 绿色发行版：
 
-1. 下载 **`MohangDive-<version>-windows-x64.zip`**（便携压缩包）或 **`MohangDive-windows-x64.exe`**（单文件免安装版）。
-2. 双击 `MohangDive.exe` 即可启动置顶磨砂悬浮胶囊（点击右侧滑块图标填写平台 API Key；右键浮窗打开工具菜单与本地控制中心）。
+1. 下载 **`OpenMohangDive-<version>-windows-x64.zip`**（便携压缩包）或 **`OpenMohangDive-windows-x64.exe`**（单文件免安装版）。
+2. 双击 `OpenMohangDive.exe` 即可启动置顶磨砂悬浮胶囊（点击右侧滑块图标填写平台 API Key；右键浮窗打开工具菜单与本地控制中心）。
 3. 可选使用同页面附带的 `SHA256SUMS.txt` 校验文件完整性。
 
 > 每次推送 `v*` 标签（或在 Actions 中手动触发）时，GitHub Actions（[`.github/workflows/release.yml`](.github/workflows/release.yml)）会自动在 `windows-latest` 上完成单元测试、Release 编译、打包与发布。
@@ -243,7 +243,7 @@ cargo test
 cargo build --release
 ```
 
-编译产物位于 `target\release\MohangDive.exe`。
+编译产物位于 `target\release\OpenMohangDive.exe`。
 
 ---
 
@@ -251,7 +251,7 @@ cargo build --release
 
 ### 1. 浮窗交互模式（默认）
 
-直接双击运行 `target\release\MohangDive.exe`：
+直接双击运行 `target\release\OpenMohangDive.exe`：
 
 | 操作 | 功能 |
 | --- | --- |
@@ -263,17 +263,17 @@ cargo build --release
 | 按 **Esc** | 清空输入框；输入框为空时停止当前会话 |
 | 拖动胶囊空白区域 | 自由移动置顶浮窗位置 |
 | 点击 `Retry` 按钮 | 使用原任务重试连接 |
-| **双击底部状态栏** | 用记事本打开完整运行日志 `MohangDive.log` |
+| **双击底部状态栏** | 用记事本打开完整运行日志 `OpenMohangDive.log` |
 | 点击右上角 `×` | 停止会话并退出程序 |
 
 ### 2. 独立管理面板与无头命令行模式（Panel-Only & Headless CLI）
 
 ```powershell
 # 仅启动本地 Web 管理面板并在浏览器打开（不启动浮窗）
-.\target\release\MohangDive.exe --panel-only --panel --panel-port 17891
+.\target\release\OpenMohangDive.exe --panel-only --panel --panel-port 17891
 
 # 无头自动化执行任务
-.\target\release\MohangDive.exe --headless --prompt "打开记事本并输入 Hello" --timeout 30
+.\target\release\OpenMohangDive.exe --headless --prompt "打开记事本并输入 Hello" --timeout 30
 ```
 
 常用参数：
@@ -312,7 +312,7 @@ cargo build --release
 
 ```powershell
 # 命令行开启 Debug 录制
-.\target\release\MohangDive.exe --debug --debug-dir D:\mohangdive_recordings
+.\target\release\OpenMohangDive.exe --debug --debug-dir D:\openmohangdive_recordings
 
 # 使用 FFmpeg 将录制结果无损封装为可直接播放的 MP4（含音轨）
 ffmpeg -r 8 -i video.h264 -i audio.wav -c:v copy -c:a aac -shortest session.mp4
@@ -326,8 +326,8 @@ ffmpeg -r 8 -i video.h264 -i audio.wav -c:v copy -c:a aac -shortest session.mp4
 # 终端 1：启动验证工作台
 python scripts\e2e_workbench.py
 
-# 终端 2：运行 MohangDive 自动完成校验
-.\target\release\MohangDive.exe --headless --no-mic `
+# 终端 2：运行 OpenMohangDive 自动完成校验
+.\target\release\OpenMohangDive.exe --headless --no-mic `
   --window-title "Skydive E2E Verification Workbench" `
   --proof-file scripts\skydive_e2e_proof.json `
   --timeout 55 `
@@ -341,11 +341,13 @@ python scripts\e2e_workbench.py
 - **提示找不到 `ffmpeg.exe`**：安装 FFmpeg（如 `winget install Gyan.FFmpeg`）并确保其在 `PATH` 中，或设置 `FFMPEG_PATH`。
 - **提示 API Key 无效、余额不足或平台繁忙**：见上文「错误提示」表；服务端返回的原始错误信息记录在日志里。
 - **提示“音视频通道不通”**：建连请求已成功但 UDP 不通，请关闭代理的 TUN 模式，或在防火墙放行出站 UDP。
-- **查看详细网络与指令日志**：直接双击浮窗底部状态栏、在管理面板底部展开「本地脱敏诊断日志」，或查看可执行文件同目录的 `MohangDive.log`（所有 `Bearer` 令牌已自动脱敏）。
+- **查看详细网络与指令日志**：直接双击浮窗底部状态栏、在管理面板底部展开「本地脱敏诊断日志」，或查看可执行文件同目录的 `OpenMohangDive.log`（所有 `Bearer` 令牌已自动脱敏）。
 
 ---
 
 ## 社区致谢
+
+本项目基于 **[MARYCOMPLEX/OpenDive](https://github.com/MARYCOMPLEX/OpenDive)** 开发，感谢原作者的开源工作。
 
 本项目在网络排障思路、客户端协议分析与分享实践上获得了 **[Linux DO 社区](https://linux.do/)** 的启发与支持。诚挚认可并推荐真诚、友善、团结、专业的技术交流社区 —— **[Linux DO](https://linux.do/)**。
 

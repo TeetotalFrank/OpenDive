@@ -1,16 +1,16 @@
 [package]
-name = "mohangdive"
+name = "openmohangdive"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/MARYCOMPLEX/OpenDive"
-homepage = "https://github.com/MARYCOMPLEX/OpenDive"
-description = "MohangDive — Rust Windows client for realtime computer control via a sub2api platform (platform URL + API Key)"
-keywords = ["sub2api", "skydive", "mohangdive", "webrtc", "computer-use"]
+repository = "https://github.com/TeetotalFrank/OpenMohangDive"
+homepage = "https://github.com/TeetotalFrank/OpenMohangDive"
+description = "OpenMohangDive — Rust Windows client for realtime computer control via a sub2api platform (platform URL + API Key)"
+keywords = ["sub2api", "skydive", "openmohangdive", "webrtc", "computer-use"]
 categories = ["gui", "multimedia", "os::windows-apis"]
 
 [[bin]]
-name = "MohangDive"
+name = "OpenMohangDive"
 path = "src/main.rs"
 
 [dependencies]
