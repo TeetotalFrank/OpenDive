@@ -40,6 +40,7 @@ pub type WNDENUMPROC = Option<unsafe extern "system" fn(HWND, LPARAM) -> BOOL>;
 
 // Metrics
 pub const SM_CXSCREEN: i32 = 0;
+pub const SM_CXSMICON: i32 = 49;
 pub const SM_CYSCREEN: i32 = 1;
 pub const SM_XVIRTUALSCREEN: i32 = 76;
 pub const SM_YVIRTUALSCREEN: i32 = 77;
@@ -158,6 +159,9 @@ pub const NIF_MESSAGE: UINT = 0x0000_0001;
 pub const NIF_ICON: UINT = 0x0000_0002;
 pub const NIF_TIP: UINT = 0x0000_0004;
 pub const IDI_APPLICATION: *const u16 = 32512 as *const u16;
+/// 程序图标的资源编号，由 `build.rs` 写入
+pub const APP_ICON_ID: *const u16 = 1 as *const u16;
+pub const IMAGE_ICON: UINT = 1;
 pub const SND_ASYNC: DWORD = 0x0001;
 pub const SND_NODEFAULT: DWORD = 0x0002;
 pub const SND_MEMORY: DWORD = 0x0004;
@@ -486,6 +490,16 @@ pub struct BITMAPINFO {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ICONINFO {
+    pub fIcon: BOOL,
+    pub xHotspot: DWORD,
+    pub yHotspot: DWORD,
+    pub hbmMask: HBITMAP,
+    pub hbmColor: HBITMAP,
+}
+
+#[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct BLENDFUNCTION {
     pub BlendOp: BYTE,
@@ -791,6 +805,16 @@ extern "system" {
     pub fn RegisterHotKey(hWnd: HWND, id: i32, fsModifiers: UINT, vk: UINT) -> BOOL;
     pub fn UnregisterHotKey(hWnd: HWND, id: i32) -> BOOL;
     pub fn LoadIconW(hInstance: HINSTANCE, lpIconName: *const u16) -> HICON;
+    pub fn LoadImageW(
+        hInst: HINSTANCE,
+        name: *const u16,
+        r#type: UINT,
+        cx: i32,
+        cy: i32,
+        fuLoad: UINT,
+    ) -> HANDLE;
+    pub fn GetIconInfo(hIcon: HICON, piconinfo: *mut ICONINFO) -> BOOL;
+    pub fn DestroyIcon(hIcon: HICON) -> BOOL;
     pub fn BeginPaint(hWnd: HWND, lpPaint: *mut PAINTSTRUCT) -> HDC;
     pub fn EndPaint(hWnd: HWND, lpPaint: *const PAINTSTRUCT) -> BOOL;
     pub fn FillRect(hDC: HDC, lprc: *const RECT, hbr: HBRUSH) -> i32;
@@ -808,6 +832,22 @@ extern "system" {
     pub fn EmptyClipboard() -> BOOL;
     pub fn SetClipboardData(uFormat: UINT, hMem: HANDLE) -> HANDLE;
     pub fn CloseClipboard() -> BOOL;
+}
+
+#[link(name = "uxtheme")]
+extern "system" {
+    fn SetWindowTheme(hwnd: HWND, pszSubAppName: *const u16, pszSubIdList: *const u16) -> i32;
+}
+
+/// 让控件保持经典外观，这样 `WM_CTLCOLOR*` 设置的文字颜色仍然有效。
+pub unsafe fn use_classic_theme(hwnd: HWND) {
+    let empty = wide("");
+    SetWindowTheme(hwnd, empty.as_ptr(), empty.as_ptr());
+}
+
+/// 按指定边长加载程序图标；用完需调用 `DestroyIcon`。
+pub unsafe fn load_app_icon(size: i32) -> HICON {
+    LoadImageW(GetModuleHandleW(std::ptr::null()), APP_ICON_ID, IMAGE_ICON, size, size, 0)
 }
 
 #[link(name = "gdi32")]

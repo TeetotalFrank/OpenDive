@@ -3,6 +3,7 @@
 *.log
 *.png
 !docs/screenshots/*.png
+!assets/logo/*.png
 *_proof.json
 .DS_Store
 Thumbs.db
