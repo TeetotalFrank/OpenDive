@@ -167,6 +167,7 @@ OpenMohangDive/
 ├── docs/
 │   └── screenshots/           # UI & high-risk audit showcase screenshots
 ├── scripts/
+│   ├── fetch_ffmpeg.ps1       # Downloads and verifies the ffmpeg shipped in the release ZIP
 │   └── e2e_workbench.py       # Native Win32 end-to-end verification workbench
 └── src/
     ├── main.rs                # CLI parser, preview flags & GUI / Headless / Panel-Only entry points
@@ -220,7 +221,7 @@ OpenMohangDive/
 
 1. **OS**: Windows 10 / 11 (64-bit x64).
 2. **Platform access**: a sub2api platform URL that serves `POST /realtime/sd`, plus its API key.
-3. **FFmpeg**: `ffmpeg.exe` available on `PATH`, placed next to `OpenMohangDive.exe`, or specified via `FFMPEG_PATH`.
+3. **FFmpeg**: included in the release ZIP, nothing to install. For the standalone executable or your own build, put `ffmpeg.exe` next to `OpenMohangDive.exe`, add it to `PATH`, or set `FFMPEG_PATH`.
 
 WebRTC is built in; OpenAI Codex Desktop is not required. Platform audio and video use UDP only, so allow outbound UDP in your firewall and proxy.
 
@@ -230,7 +231,7 @@ WebRTC is built in; OpenAI Codex Desktop is not required. Platform audio and vid
 
 No Rust toolchain required — grab the latest CI-built Windows x64 binary directly from **[GitHub Releases](https://github.com/TeetotalFrank/OpenMohangDive/releases/latest)**:
 
-1. Download **`OpenMohangDive-<version>-windows-x64.zip`** (portable bundle) or **`OpenMohangDive-windows-x64.exe`** (single standalone executable).
+1. Download **`OpenMohangDive-<version>-windows-x64.zip`** (recommended, includes ffmpeg) and **extract everything**. **`OpenMohangDive-windows-x64.exe`** is the single-file version without ffmpeg, which you then install yourself.
 2. Double-click `OpenMohangDive.exe` to launch the always-on-top floating capsule (click the sliders icon to enter the platform API key; right-click for tools and the local Web panel).
 3. Verify file integrity optionally via the accompanying `SHA256SUMS.txt`.
 
@@ -252,6 +253,9 @@ cargo test
 
 # Build optimized single-file release binary (includes bundled offline fonts)
 cargo build --release
+
+# Download and verify ffmpeg next to the binary (skip if ffmpeg is already installed)
+powershell -ExecutionPolicy Bypass -File scripts\fetch_ffmpeg.ps1 -OutDir target\release
 ```
 
 The release executable is written to `target\release\OpenMohangDive.exe`.
@@ -349,7 +353,7 @@ python scripts\e2e_workbench.py
 
 ## Troubleshooting
 
-- **`ffmpeg.exe` not found**: Install FFmpeg (e.g., `winget install Gyan.FFmpeg`) and ensure it is on `PATH`, or set `FFMPEG_PATH`.
+- **`ffmpeg.exe` is missing**: download the ZIP and extract everything. Do not run the program from inside the ZIP or move `OpenMohangDive.exe` on its own. For the standalone executable, install FFmpeg (e.g., `winget install Gyan.FFmpeg`) and ensure it is on `PATH`, or set `FFMPEG_PATH`.
 - **Invalid key, insufficient balance or platform busy**: see the error table above; the server's original error text is written to the log.
 - **"Audio/video channel blocked"**: the bootstrap succeeded but UDP is not reachable. Turn off the proxy's TUN mode or allow outbound UDP in the firewall.
 - **Inspect detailed network and command logs**: Double-click the bottom status bar of the floating pill, expand the redacted diagnostic log section at the bottom of the Web panel, or open `OpenMohangDive.log` next to `OpenMohangDive.exe` (all `Bearer` tokens are redacted automatically).
@@ -367,4 +371,4 @@ Inspired and supported by discussions on network troubleshooting, protocol analy
 ## Disclaimer & License
 
 - OpenMohangDive is an independent, community-developed experimental third-party client and is not affiliated with OpenAI. Use it only with accounts and devices you are authorized to access, and comply with the terms of the platform you connect to and of OpenAI.
-- Released under the [MIT License](LICENSE). Bundled open-source fonts (**Inter v4.1** and **JetBrains Mono**) are licensed under the **SIL Open Font License 1.1** (see [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)). Other third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Released under the [MIT License](LICENSE). Bundled open-source fonts (**Inter v4.1** and **JetBrains Mono**) are licensed under the **SIL Open Font License 1.1** (see [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)). The `ffmpeg.exe` in the release ZIP is a separate program under GPL v3. Other third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

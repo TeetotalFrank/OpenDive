@@ -78,3 +78,15 @@ https://datatracker.ietf.org/ipr/1914/
 Broadcom Corporation:
 https://datatracker.ietf.org/ipr/1526/
 ```
+
+## FFmpeg
+
+The release ZIP ships an unmodified `ffmpeg.exe`, version 8.0.1 (`essentials` build from
+[gyan.dev](https://www.gyan.dev/ffmpeg/builds/)). It is a separate program that OpenMohangDive starts
+as a child process; it is not linked into `OpenMohangDive.exe` and is not covered by this project's MIT License.
+
+- License: GNU General Public License v3, see `FFMPEG-LICENSE.txt` in the ZIP.
+- Build configuration and the versions of all included libraries: `FFMPEG-README.txt` in the ZIP.
+- FFmpeg source code: <https://github.com/FFmpeg/FFmpeg/tree/n8.0.1>
+- x264 source code: <https://code.videolan.org/videolan/x264>
+- Original binary: <https://github.com/GyanD/codexffmpeg/releases/tag/8.0.1>

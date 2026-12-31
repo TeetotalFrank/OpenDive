@@ -20,6 +20,9 @@ use std::time::{Duration, Instant};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// 找不到 ffmpeg 时给用户的提示；发布的压缩包已附带 `ffmpeg.exe`
+const MSG_FFMPEG_MISSING: &str = "缺少 ffmpeg.exe，请下载完整压缩包并全部解压";
+
 pub fn find_ffmpeg() -> Result<String, String> {
     if let Ok(p) = std::env::var("FFMPEG_PATH") {
         if Path::new(&p).exists() {
@@ -45,7 +48,7 @@ pub fn find_ffmpeg() -> Result<String, String> {
     {
         return Ok("ffmpeg.exe".to_string());
     }
-    Err("ffmpeg.exe not found. Set FFMPEG_PATH, place ffmpeg.exe next to the binary, or add ffmpeg to PATH.".to_string())
+    Err(MSG_FFMPEG_MISSING.to_string())
 }
 
 pub struct ScreenGeometry {

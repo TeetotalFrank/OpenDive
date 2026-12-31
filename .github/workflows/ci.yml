@@ -59,6 +59,17 @@ jobs:
           $sizeMB = [math]::Round((Get-Item $exe).Length / 1MB, 2)
           Write-Host "Release binary verified: $exe ($sizeMB MB)"
 
+      - name: Cache bundled ffmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: target/ffmpeg
+          key: ffmpeg-${{ hashFiles('scripts/fetch_ffmpeg.ps1') }}
+
+      - name: Fetch and verify bundled ffmpeg
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: .\scripts\fetch_ffmpeg.ps1 -OutDir target\ffmpeg
+
       - name: Upload CI build artifact
         uses: actions/upload-artifact@v4
         with:
