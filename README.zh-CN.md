@@ -161,6 +161,7 @@ OpenMohangDive/
 ├── docs/
 │   └── screenshots/           # 界面与高危审核弹窗预览截图
 ├── scripts/
+│   ├── fetch_ffmpeg.ps1       # 下载并校验随发布包附带的 ffmpeg
 │   └── e2e_workbench.py       # 原生 Win32 端到端闭环验证工作台
 └── src/
     ├── main.rs                # CLI 参数解析、界面预览参数与 GUI / Headless / Panel-Only 入口
@@ -214,7 +215,7 @@ OpenMohangDive/
 
 1. **操作系统**：Windows 10 / 11（64 位 x64）。
 2. **平台接入**：一个提供 `POST /realtime/sd` 的 sub2api 平台地址及其 API Key。
-3. **FFmpeg**：系统 `PATH` 中包含 `ffmpeg.exe`，或将其放在可执行文件同目录，或通过 `FFMPEG_PATH` 环境变量指定路径。
+3. **FFmpeg**：发布的 zip 压缩包已附带，无需安装。使用单文件版或自行编译时，需将 `ffmpeg.exe` 放在程序同目录、加入 `PATH`，或通过 `FFMPEG_PATH` 指定路径。
 
 WebRTC 已内置，无需安装 OpenAI Codex 桌面版。连接平台时音视频只走 UDP，请在防火墙和代理中放行出站 UDP。
 
@@ -224,7 +225,7 @@ WebRTC 已内置，无需安装 OpenAI Codex 桌面版。连接平台时音视�
 
 无需安装 Rust 工具链，直接前往 **[GitHub Releases](https://github.com/TeetotalFrank/OpenMohangDive/releases/latest)** 下载 CI 自动编译发布的 Windows x64 绿色发行版：
 
-1. 下载 **`OpenMohangDive-<version>-windows-x64.zip`**（便携压缩包）或 **`OpenMohangDive-windows-x64.exe`**（单文件免安装版）。
+1. 下载 **`OpenMohangDive-<version>-windows-x64.zip`**（推荐，已附带 ffmpeg），并**全部解压**。也可下载 **`OpenMohangDive-windows-x64.exe`**（单文件版，不含 ffmpeg，需自行安装）。
 2. 双击 `OpenMohangDive.exe` 即可启动置顶磨砂悬浮胶囊（点击右侧滑块图标填写平台 API Key；右键浮窗打开工具菜单与本地控制中心）。
 3. 可选使用同页面附带的 `SHA256SUMS.txt` 校验文件完整性。
 
@@ -246,6 +247,9 @@ cargo test
 
 # 编译优化后的单文件发布版（内置离线开源字体）
 cargo build --release
+
+# 下载并校验 ffmpeg，放到程序同目录（已安装 ffmpeg 可跳过）
+powershell -ExecutionPolicy Bypass -File scripts\fetch_ffmpeg.ps1 -OutDir target\release
 ```
 
 编译产物位于 `target\release\OpenMohangDive.exe`。
@@ -343,7 +347,7 @@ python scripts\e2e_workbench.py
 
 ## 常见问题排查
 
-- **提示找不到 `ffmpeg.exe`**：安装 FFmpeg（如 `winget install Gyan.FFmpeg`）并确保其在 `PATH` 中，或设置 `FFMPEG_PATH`。
+- **提示缺少 `ffmpeg.exe`**：请下载 zip 压缩包并全部解压，不要在压缩包里直接双击运行，也不要单独移动 `OpenMohangDive.exe`。使用单文件版时，请安装 FFmpeg（如 `winget install Gyan.FFmpeg`）并确保其在 `PATH` 中，或设置 `FFMPEG_PATH`。
 - **提示 API Key 无效、余额不足或平台繁忙**：见上文「错误提示」表；服务端返回的原始错误信息记录在日志里。
 - **提示“音视频通道不通”**：建连请求已成功但 UDP 不通，请关闭代理的 TUN 模式，或在防火墙放行出站 UDP。
 - **查看详细网络与指令日志**：直接双击浮窗底部状态栏、在管理面板底部展开「本地脱敏诊断日志」，或查看可执行文件同目录的 `OpenMohangDive.log`（所有 `Bearer` 令牌已自动脱敏）。
@@ -361,4 +365,4 @@ python scripts\e2e_workbench.py
 ## 免责声明与许可
 
 - 本项目为社区独立开发的第三方实验性客户端，与 OpenAI 无任何官方关联；请仅在本人合法授权的账号与设备上使用，并遵守所接入平台及 OpenAI 的服务条款。
-- 本项目基于 [MIT License](LICENSE) 开源；内嵌的开源字体（**Inter v4.1** 与 **JetBrains Mono**）遵循 **SIL Open Font License 1.1**（见 [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)）。其他第三方许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 本项目基于 [MIT License](LICENSE) 开源；内嵌的开源字体（**Inter v4.1** 与 **JetBrains Mono**）遵循 **SIL Open Font License 1.1**（见 [assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)）。发布包附带的 `ffmpeg.exe` 是独立程序，遵循 GPL v3。其他第三方许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

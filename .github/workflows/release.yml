@@ -77,6 +77,17 @@ jobs:
           & $exe --preview-theme dark --preview-audit-screenshot $shot
           if ($LASTEXITCODE -ne 0) { throw "Audit preview failed ($LASTEXITCODE)" }
 
+      - name: Cache bundled ffmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: target/ffmpeg
+          key: ffmpeg-${{ hashFiles('scripts/fetch_ffmpeg.ps1') }}
+
+      - name: Fetch and verify bundled ffmpeg
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: .\scripts\fetch_ffmpeg.ps1 -OutDir target\ffmpeg
+
       - name: Package portable ZIP, standalone EXE, and SHA256SUMS
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
@@ -96,6 +107,9 @@ jobs:
           Copy-Item ".\LICENSE" (Join-Path $stage "LICENSE") -Force
           Copy-Item ".\THIRD_PARTY_NOTICES.md" (Join-Path $stage "THIRD_PARTY_NOTICES.md") -Force
           Copy-Item ".\assets\fonts\OFL-Inter.txt" (Join-Path $stage "OFL-Inter.txt") -Force
+          foreach ($f in @("ffmpeg.exe", "FFMPEG-LICENSE.txt", "FFMPEG-README.txt")) {
+            Copy-Item (Join-Path ".\target\ffmpeg" $f) (Join-Path $stage $f) -Force -ErrorAction Stop
+          }
 
           $zipName = "OpenMohangDive-$tag-windows-x64.zip"
           $zipPath = Join-Path $dist $zipName
@@ -126,14 +140,14 @@ jobs:
           body: |
             ## Downloads · 发行版下载（Windows 10 / 11 x64）
 
-            - **`OpenMohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip`** — Portable package containing `OpenMohangDive.exe`, documentation, and open-source font licenses (**Recommended** / 推荐下载解压即用).
-            - **`OpenMohangDive-windows-x64.exe`** — Single standalone executable (download and double-click to launch / 单文件绿色版，下载双击即可运行).
+            - **`OpenMohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip`** — Portable package containing `OpenMohangDive.exe`, `ffmpeg.exe`, documentation, and third-party licenses. Extract everything before running (**Recommended** / 推荐下载，已附带 ffmpeg，全部解压后运行).
+            - **`OpenMohangDive-windows-x64.exe`** — Single executable **without** ffmpeg; install ffmpeg yourself (单文件版，**不含 ffmpeg**，需自行安装).
             - **`SHA256SUMS.txt`** — SHA-256 verification checksums.
 
             ### Quick Start · 快速上手
             1. Double-click `OpenMohangDive.exe` to launch the always-on-top floating capsule (press `Ctrl+Alt+Space` anytime to toggle).
             2. Click the **sliders icon**, paste your sub2api platform **API Key** and press Enter (right-click the capsule for tools and the Web Control Center at `http://127.0.0.1:17891`).
-            3. Requires Windows 10/11 x64, outbound UDP, and `ffmpeg.exe` on `PATH` (or next to `OpenMohangDive.exe`).
+            3. Requires Windows 10/11 x64 and outbound UDP. The ZIP already includes `ffmpeg.exe`; keep it next to `OpenMohangDive.exe`.
           files: |
             dist/OpenMohangDive-windows-x64.exe
             dist/OpenMohangDive-${{ steps.meta.outputs.tag }}-windows-x64.zip
