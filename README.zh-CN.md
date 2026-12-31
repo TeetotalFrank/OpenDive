@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo/openmohangdive.png" alt="OpenMohangDive logo" width="112" />
+</p>
+
 # OpenMohangDive
 
 [![GitHub](https://img.shields.io/badge/GitHub-TeetotalFrank%2FOpenMohangDive-181717.svg?logo=github)](https://github.com/TeetotalFrank/OpenMohangDive)
@@ -103,10 +107,10 @@ OpenMohangDive 接入 sub2api 只需要两项：**平台地址**和 **API Key**�
 
 `settings.json` 位于 `%APPDATA%\OpenMohangDive\`，设置了 `OPENMOHANGDIVE_HOME` 时改用该目录。API Key 也可以在浮窗里填写（点击滑块图标，粘贴后按回车），或在 Web 管理面板的「平台接入」页填写。
 
-浮窗启动时先检查麦克风授权，再检查 API Key：
+浮窗启动时先检查 API Key，再检查麦克风授权：
 
+- 没有 API Key 时，输入框会直接变成 Key 填写框，粘贴后按回车保存。保存之前，下方一直显示「去获取」按钮，点击打开平台网站；已输入的任务会保留。Web 面板也会自动跳到「平台接入」页。
 - 麦克风被 Windows 隐私设置禁止时会提示，点「去设置」直接打开系统设置页；点 × 跳过后仍可打字使用。
-- 没有 API Key 时，启动或开始任务都会自动切换到填写框，点「去获取」打开平台网站；已输入的任务会保留。Web 面板也会自动跳到「平台接入」页。
 
 - 地址必须是 `https`，只有本机地址（`127.0.0.1`、`localhost`、`[::1]`）可以用 `http`。
 - 地址末尾的 `/` 或 `/v1` 会自动去掉；不能带用户名、密码、查询参数或 `#`。
@@ -151,11 +155,13 @@ OpenMohangDive 接入 sub2api 只需要两项：**平台地址**和 **API Key**�
 
 ```text
 OpenMohangDive/
+├── build.rs                   # 写入程序图标、版本信息与 Common Controls v6 声明
 ├── Cargo.toml
 ├── LICENSE
 ├── README.md                  # 英文说明文档（默认）
 ├── README.zh-CN.md            # 简体中文说明文档
 ├── assets/
+│   ├── logo/                  # 程序 logo（ico / svg / png）
 │   └── fonts/                 # 内嵌 SIL OFL 1.1 Inter v4.1 与 JetBrains Mono 开源字体
 ├── crates/                    # 本地媒体传输与 H.264 编解码辅助 crate
 ├── docs/
@@ -267,7 +273,7 @@ powershell -ExecutionPolicy Bypass -File scripts\fetch_ffmpeg.ps1 -OutDir target
 | 输入任务后按 **Enter** 或点击深色圆形按钮 | 启动实时屏幕 + 语音会话 |
 | 会话运行中继续输入文字并按 **Enter** | 发送实时纠偏指令（`input.text.append`） |
 | 点击麦克风按钮 | 随时切换开麦 / 静音（实时音量脉冲反馈） |
-| 点击滑块图标 | 填写平台 API Key：粘贴后按回车保存，按 Esc 取消 |
+| 点击滑块图标 | 填写平台 API Key：粘贴后按回车保存，按 Esc 取消（还没有 Key 时只清空输入） |
 | 右键浮窗 | 打开菜单（含 Web 管理面板，默认 `http://127.0.0.1:17891`） |
 | 按 **Esc** | 清空输入框；输入框为空时停止当前会话 |
 | 拖动胶囊空白区域 | 自由移动置顶浮窗位置 |

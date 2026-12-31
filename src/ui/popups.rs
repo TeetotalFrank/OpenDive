@@ -253,6 +253,7 @@ fn run_task_notes_loop(shared: Arc<SharedAppState>) {
                 hinst,
                 ptr::null_mut(),
             );
+            win32::use_classic_theme(child);
             win32::SendMessageW(child, win32::WM_SETFONT, font_ui as usize, 1);
             child
         };
@@ -550,6 +551,7 @@ fn run_feedback_loop(shared: Arc<SharedAppState>) {
                 hinst,
                 ptr::null_mut(),
             );
+            win32::use_classic_theme(child);
             win32::SendMessageW(child, win32::WM_SETFONT, font_ui as usize, 1);
             child
         };

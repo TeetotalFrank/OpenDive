@@ -796,68 +796,118 @@ pub fn draw_arc_aa(
     }
 }
 
-/// Official Skydive 6-petal Blossom orb emblem (inspired by `Skydive.xaml` `Blossom`).
-/// Gently rotates and shifts from calm slate-blue pigment to luminous cyan-sky energy when active!
-#[allow(clippy::too_many_arguments)]
-pub fn draw_blossom_icon(
+/// 程序 logo，已缩放到浮窗需要的尺寸；像素为未预乘的 `0xAARRGGBB`。
+pub struct LogoBitmap {
+    size: usize,
+    pixels: Vec<u32>,
+}
+
+/// 图标资源中最大一档的边长
+const LOGO_SOURCE_SIZE: usize = 256;
+
+impl LogoBitmap {
+    /// 从程序图标资源加载并缩放到 `size` 像素；失败时返回 `None`。
+    pub fn load(size: usize) -> Option<Self> {
+        let n = LOGO_SOURCE_SIZE;
+        let mut src = vec![0u32; n * n];
+        let mut copied = 0;
+        unsafe {
+            let icon = win32::load_app_icon(n as i32);
+            if icon.is_null() {
+                return None;
+            }
+            let mut info: win32::ICONINFO = std::mem::zeroed();
+            if win32::GetIconInfo(icon, &mut info) != 0 {
+                let mut bmi = win32::BITMAPINFO::default();
+                bmi.bmiHeader.biSize = std::mem::size_of::<win32::BITMAPINFOHEADER>() as u32;
+                bmi.bmiHeader.biWidth = n as i32;
+                bmi.bmiHeader.biHeight = -(n as i32);
+                bmi.bmiHeader.biPlanes = 1;
+                bmi.bmiHeader.biBitCount = 32;
+                bmi.bmiHeader.biCompression = win32::BI_RGB;
+                let hdc = win32::GetDC(ptr::null_mut());
+                copied = win32::GetDIBits(
+                    hdc,
+                    info.hbmColor,
+                    0,
+                    n as u32,
+                    src.as_mut_ptr() as *mut _,
+                    &mut bmi,
+                    win32::DIB_RGB_COLORS,
+                );
+                win32::ReleaseDC(ptr::null_mut(), hdc);
+                win32::DeleteObject(info.hbmColor);
+                win32::DeleteObject(info.hbmMask);
+            }
+            win32::DestroyIcon(icon);
+        }
+        (size > 0 && copied == n as i32).then(|| Self {
+            size,
+            pixels: downscale_argb(&src, n, size),
+        })
+    }
+}
+
+/// 面积平均缩小正方形图像；颜色按透明度加权，避免边缘发黑。
+fn downscale_argb(src: &[u32], n: usize, size: usize) -> Vec<u32> {
+    let step = n as f32 / size as f32;
+    let overlap = |i: usize, lo: f32, hi: f32| ((i + 1) as f32).min(hi) - (i as f32).max(lo);
+    let mut out = Vec::with_capacity(size * size);
+    for y in 0..size {
+        let (y0, y1) = (y as f32 * step, ((y + 1) as f32 * step).min(n as f32));
+        for x in 0..size {
+            let (x0, x1) = (x as f32 * step, ((x + 1) as f32 * step).min(n as f32));
+            let (mut area, mut alpha, mut rgb) = (0.0f32, 0.0f32, [0.0f32; 3]);
+            for sy in y0 as usize..(y1.ceil() as usize).min(n) {
+                for sx in x0 as usize..(x1.ceil() as usize).min(n) {
+                    let cover = overlap(sy, y0, y1).max(0.0) * overlap(sx, x0, x1).max(0.0);
+                    let px = src[sy * n + sx];
+                    let a = cover * (px >> 24) as f32;
+                    area += cover;
+                    alpha += a;
+                    for (sum, shift) in rgb.iter_mut().zip([16, 8, 0]) {
+                        *sum += a * ((px >> shift) & 0xFF) as f32;
+                    }
+                }
+            }
+            if alpha <= 0.0 {
+                out.push(0);
+                continue;
+            }
+            let [r, g, b] = rgb.map(|sum| (sum / alpha).round().min(255.0) as u32);
+            let a = (alpha / area).round().min(255.0) as u32;
+            out.push((a << 24) | (r << 16) | (g << 8) | b);
+        }
+    }
+    out
+}
+
+/// 以 `(cx, cy)` 为中心绘制 logo；`energy` 越大，背后的光晕越明显。
+pub fn draw_logo(
     buf: &mut [u32],
     w: usize,
     h: usize,
     cx: f32,
     cy: f32,
-    radius: f32,
-    angle: f32,
+    logo: &LogoBitmap,
     energy: f32,
 ) {
     let e = energy.clamp(0.0, 1.0);
-    let top_col = lerp_rgb((196, 218, 240), (146, 227, 252), e);
-    let mid_col = lerp_rgb((136, 167, 203), (55, 167, 251), e);
-    let bot_col = lerp_rgb((118, 146, 190), (38, 129, 245), e);
-
-    // Subtle energy halo when active
+    let half = logo.size as f32 * 0.5;
     if e > 0.05 {
-        draw_circle_aa(buf, w, h, cx, cy, radius * 1.32, 78, 196, 252, 0.16 * e);
+        draw_circle_aa(buf, w, h, cx, cy, half * 1.32, 78, 196, 252, 0.16 * e);
     }
-
-    let bound = (radius * 1.25 + 3.0).ceil();
-    let x0 = (cx - bound).floor().max(0.0) as usize;
-    let y0 = (cy - bound).floor().max(0.0) as usize;
-    let x1 = (cx + bound).ceil().min(w as f32) as usize;
-    let y1 = (cy + bound).ceil().min(h as f32) as usize;
-
-    for yy in y0..y1 {
-        let dy = yy as f32 + 0.5 - cy;
-        let vt = ((dy + radius) / (2.0 * radius).max(1.0)).clamp(0.0, 1.0);
-        let grad = if vt < 0.5 {
-            lerp_rgb(top_col, mid_col, vt * 2.0)
-        } else {
-            lerp_rgb(mid_col, bot_col, (vt - 0.5) * 2.0)
-        };
-        for xx in x0..x1 {
-            let dx = xx as f32 + 0.5 - cx;
-            let rad = (dx * dx + dy * dy).sqrt();
-            let theta = dy.atan2(dx) - angle;
-            // Smooth 6-lobed blossom polar contour
-            let petal_r = radius * (0.84 + 0.16 * (6.0 * theta).cos());
-            let d = rad - petal_r;
-            let cov = (0.5 - d).clamp(0.0, 1.0);
-            if cov <= 0.001 {
-                continue;
-            }
-            let idx = yy * w + xx;
-            let mut px = blend_over(buf[idx], grad.0, grad.1, grad.2, cov);
-            // Soft inner specular rim + center pearl dot
-            let rim = (1.0 - (d.abs() / (radius * 0.22).max(1.0))).clamp(0.0, 1.0);
-            if rim > 0.05 {
-                px = blend_over(px, 255, 255, 255, cov * rim * 0.28);
-            }
-            let core_d = rad - radius * 0.24;
-            let core_cov = (0.5 - core_d).clamp(0.0, 1.0);
-            if core_cov > 0.001 {
-                px = blend_over(px, 255, 255, 255, core_cov * (0.55 + 0.35 * e));
-            }
-            buf[idx] = px;
+    let left = (cx - half).round() as i32;
+    let top = (cy - half).round() as i32;
+    for (i, &px) in logo.pixels.iter().enumerate() {
+        let x = left + (i % logo.size) as i32;
+        let y = top + (i / logo.size) as i32;
+        if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
+            continue;
         }
+        let idx = y as usize * w + x as usize;
+        let (r, g, b) = ((px >> 16) as u8, (px >> 8) as u8, px as u8);
+        buf[idx] = blend_over(buf[idx], r, g, b, (px >> 24) as f32 / 255.0);
     }
 }
 
@@ -1763,6 +1813,22 @@ fn build_chime_wav(kind: ChimeKind) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn logo_loads_from_exe_and_keeps_shape() {
+        for size in [29, 58] {
+            let logo = LogoBitmap::load(size).expect("程序图标资源");
+            assert_eq!(logo.pixels.len(), size * size);
+            assert!(logo.pixels[0] >> 24 < 64, "圆角外应接近透明");
+            assert_eq!(logo.pixels[size * size / 2 + size / 2] >> 24, 255);
+        }
+    }
+
+    #[test]
+    fn downscale_weights_color_by_alpha() {
+        // 一半不透明红、一半全透明绿：颜色仍是红，透明度减半
+        assert_eq!(downscale_argb(&[0xFFFF_0000, 0x0000_FF00, 0xFFFF_0000, 0x0000_FF00], 2, 1), [0x80FF_0000]);
+    }
 
     #[test]
     fn bundled_apple_like_fonts_load_and_split_runs() {
