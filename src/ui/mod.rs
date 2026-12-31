@@ -28,11 +28,11 @@ use crate::platform::{permission, win32};
 use crate::web;
 use render::{
     blend_gdi_text, blend_gdi_text_alpha, create_cjk_control_font, create_ui_font, delete_ui_font,
-    dist, draw_blossom_icon, draw_circle_aa,
-    draw_colored_shadow_pill, draw_glass_pill, draw_mic_icon, draw_play_triangle,
+    dist, draw_circle_aa,
+    draw_colored_shadow_pill, draw_glass_pill, draw_logo, draw_mic_icon, draw_play_triangle,
     draw_rounded_rect_aa, draw_segment_aa, draw_shield_icon, draw_sliders_icon, draw_spinner_arc,
     draw_submission_glow, draw_waveform_bars, draw_wifi_alert_icon, measure_text_width,
-    play_chime, present_layered_argb, sd_rounded_box, ChimeKind, ThemePalette,
+    play_chime, present_layered_argb, sd_rounded_box, ChimeKind, LogoBitmap, ThemePalette,
 };
 use std::process::Command;
 use std::ptr;
@@ -194,9 +194,9 @@ const CMD_OPEN_LOGS: usize = 137;
 const CMD_PLATFORM_KEY: usize = 138;
 
 const EDIT_CUE: &str = "Control computer · 输入或说出指令";
-const KEY_CUE: &str = "粘贴 API Key，回车保存，Esc 取消";
-const MSG_KEY_PROMPT: &str = "粘贴平台 API Key 后按回车";
-const MSG_KEY_REQUIRED: &str = "请先填写平台 API Key，没有可点右侧获取";
+const KEY_CUE: &str = "粘贴平台 Key，按回车保存";
+const MSG_KEY_PROMPT: &str = "没有平台 Key 可点右侧获取，按 Esc 取消";
+const MSG_KEY_REQUIRED: &str = "还没有平台 Key？点右侧获取";
 const MSG_MIC_BLOCKED: &str = "麦克风未授权，允许后才能语音，打字不受影响";
 /// 每隔多少个界面刷新周期（45 ms）检查一次授权和 Key 是否已就绪
 const SETUP_POLL_TICKS: u32 = 22;
@@ -289,6 +289,30 @@ impl RectF {
     }
 }
 
+/// 开始会话前还没准备好的一项
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SetupStep {
+    Key,
+    Microphone,
+    Ready,
+}
+
+/// 先填平台 API Key，再处理麦克风授权。
+fn next_setup_step(key_missing: bool, mic_blocked: bool) -> SetupStep {
+    if key_missing {
+        SetupStep::Key
+    } else if mic_blocked {
+        SetupStep::Microphone
+    } else {
+        SetupStep::Ready
+    }
+}
+
+/// 没有可用的 Key 时不能退出填写；会话进行中例外，输入框要留给纠偏指令。
+fn can_leave_key_entry(session_active: bool, key_missing: bool) -> bool {
+    session_active || !key_missing
+}
+
 struct AppState {
     hwnd: win32::HWND,
     edit_hwnd: win32::HWND,
@@ -299,6 +323,8 @@ struct AppState {
     text_font: win32::HFONT,
     badge_font: win32::HFONT,
     btn_font: win32::HFONT,
+    /// 浮窗左侧的 logo；资源加载失败时不绘制
+    logo: Option<LogoBitmap>,
     palette: ThemePalette,
     theme_setting: String,
     hotkey_setting: String,
@@ -581,31 +607,32 @@ impl AppState {
         self.render();
     }
 
-    /// 依次检查系统授权和平台 API Key，提示第一项没准备好的。
+    /// 依次检查平台 API Key 和系统授权，提示第一项没准备好的。
     fn run_setup_checks(&mut self) {
         if self.is_active() {
             return;
         }
-        if !self.mic_prompt_skipped && self.mic_blocked() {
-            self.prompt_microphone();
-        } else if self.key_missing() {
-            let draft = self.read_edit_text();
-            self.begin_key_entry(draft);
+        let mic_blocked = !self.mic_prompt_skipped && self.mic_blocked();
+        match next_setup_step(self.key_missing(), mic_blocked) {
+            SetupStep::Key => {
+                let draft = self.read_edit_text();
+                self.begin_key_entry(draft);
+            }
+            SetupStep::Microphone => self.prompt_microphone(),
+            SetupStep::Ready => {}
         }
     }
 
     /// 开始会话前的检查；没准备好时给出引导并返回 `false`，任务文字会保留。
     fn ready_to_start(&mut self, prompt: &str) -> bool {
         // 有文字任务时没有麦克风也能进行，只在纯语音开始时拦下
-        if prompt.is_empty() && !self.mic_prompt_skipped && self.mic_blocked() {
-            self.prompt_microphone();
-            return false;
+        let mic_blocked = prompt.is_empty() && !self.mic_prompt_skipped && self.mic_blocked();
+        match next_setup_step(self.key_missing(), mic_blocked) {
+            SetupStep::Key => self.begin_key_entry(prompt.to_string()),
+            SetupStep::Microphone => self.prompt_microphone(),
+            SetupStep::Ready => return true,
         }
-        if self.key_missing() {
-            self.begin_key_entry(prompt.to_string());
-            return false;
-        }
-        true
+        false
     }
 
     /// 用户可能刚在系统设置里打开了开关，或在 Web 面板里填好了 Key。
@@ -621,6 +648,7 @@ impl AppState {
             {
                 self.end_key_entry();
                 self.show_info("平台已就绪，可以开始了");
+                self.run_setup_checks();
             }
             _ => {}
         }
@@ -693,7 +721,7 @@ impl AppState {
 
     /// 点击滑块按钮：进入或退出平台 API Key 填写模式。
     fn toggle_key_entry(&mut self) {
-        if self.key_entry {
+        if self.key_entry && can_leave_key_entry(self.is_active(), self.key_missing()) {
             self.cancel_key_entry();
             return;
         }
@@ -701,7 +729,13 @@ impl AppState {
         self.begin_key_entry(draft);
     }
 
+    /// 取消填写；还没有可用的 Key 时只清空输入，继续引导。
     fn cancel_key_entry(&mut self) {
+        if !can_leave_key_entry(self.is_active(), self.key_missing()) {
+            self.clear_edit_text();
+            self.begin_key_entry(String::new());
+            return;
+        }
         self.end_key_entry();
         if matches!(self.phase, UiPhase::Info(_) | UiPhase::NeedKey { .. }) {
             self.phase = UiPhase::Idle;
@@ -735,6 +769,7 @@ impl AppState {
                 } else {
                     "平台 API Key 已保存"
                 });
+                self.run_setup_checks();
             }
             Err(e) => {
                 logx::warn("UI", &format!("Saving platform API key failed: {}", e));
@@ -1581,29 +1616,17 @@ impl AppState {
             );
         }
 
-        // 2.1 Signature 6-petal Skydive Blossom Orb on left
-        let blossom_angle = if active {
-            self.anim_tick as f32 * 0.045
-        } else {
-            self.anim_tick as f32 * 0.008
-        };
-        let blossom_energy = if active {
+        // 2.1 左侧 logo，会话进行中光晕随音量变亮
+        let logo_energy = if active {
             (0.75 + mic_lvl * 0.25).min(1.0)
         } else if self.hover == Hit::Blossom {
             0.55
         } else {
             0.22
         };
-        draw_blossom_icon(
-            &mut self.canvas,
-            w,
-            h,
-            BLOSSOM_CX * s,
-            BLOSSOM_CY * s,
-            BLOSSOM_R * s,
-            blossom_angle,
-            blossom_energy,
-        );
+        if let Some(logo) = &self.logo {
+            draw_logo(&mut self.canvas, w, h, BLOSSOM_CX * s, BLOSSOM_CY * s, logo, logo_energy);
+        }
 
         // 2.2 Inline Reasoning Effort Chip (`Low` / `Med` / `High` / `XHi`)
         let r_bg = if self.hover == Hit::Reasoning {
@@ -1833,12 +1856,22 @@ impl AppState {
             nid.uID = 1;
             nid.uFlags = win32::NIF_MESSAGE | win32::NIF_ICON | win32::NIF_TIP;
             nid.uCallbackMessage = WM_TRAY_ICON;
-            nid.hIcon = win32::LoadIconW(ptr::null_mut(), win32::IDI_APPLICATION);
+            let app_icon = win32::load_app_icon(win32::GetSystemMetrics(win32::SM_CXSMICON));
+            nid.hIcon = if app_icon.is_null() {
+                logx::warn("UI", "App icon resource missing; using the system default for the tray");
+                win32::LoadIconW(ptr::null_mut(), win32::IDI_APPLICATION)
+            } else {
+                app_icon
+            };
             let tip = win32::wide("OpenMohangDive · Skydive AI 桌面助手（右键菜单）");
             let n = tip.len().min(nid.szTip.len() - 1);
             nid.szTip[..n].copy_from_slice(&tip[..n]);
             if win32::Shell_NotifyIconW(win32::NIM_ADD, &nid) != 0 {
                 self.tray_added = true;
+            }
+            // 托盘会保留自己的副本
+            if !app_icon.is_null() {
+                win32::DestroyIcon(app_icon);
             }
         }
     }
@@ -2071,6 +2104,11 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
             || opts.preview_state.is_some();
         let key_entry = opts.preview_state.as_deref() == Some("key");
 
+        let logo = LogoBitmap::load((BLOSSOM_R * 2.0 * scale).round() as usize);
+        if logo.is_none() {
+            logx::warn("UI", "Failed loading the logo from app resources");
+        }
+
         let mut state = Box::new(AppState {
             hwnd,
             edit_hwnd,
@@ -2081,6 +2119,7 @@ pub fn run_floating_ui(opts: UiOptions, shared: Arc<SharedAppState>) -> i32 {
             text_font,
             badge_font,
             btn_font,
+            logo,
             palette,
             theme_setting,
             hotkey_setting: String::new(),
@@ -2465,5 +2504,52 @@ fn shorten_error(msg: &str) -> String {
         s
     } else {
         first_line.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_asks_for_key_before_microphone() {
+        assert_eq!(next_setup_step(true, true), SetupStep::Key);
+        assert_eq!(next_setup_step(true, false), SetupStep::Key);
+        assert_eq!(next_setup_step(false, true), SetupStep::Microphone);
+        assert_eq!(next_setup_step(false, false), SetupStep::Ready);
+    }
+
+    #[test]
+    fn key_entry_stays_open_until_key_is_available() {
+        assert!(!can_leave_key_entry(false, true));
+        assert!(can_leave_key_entry(false, false));
+        assert!(can_leave_key_entry(true, true));
+    }
+
+    /// 清单里缺少 Common Controls v6 时，系统会拒绝设置灰字提示。
+    #[test]
+    fn edit_control_accepts_cue_text() {
+        unsafe {
+            let class = win32::wide("EDIT");
+            let cue = win32::wide(KEY_CUE);
+            let hwnd = win32::CreateWindowExW(
+                0,
+                class.as_ptr(),
+                ptr::null(),
+                win32::WS_POPUP,
+                0,
+                0,
+                252,
+                25,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+            );
+            assert!(!hwnd.is_null());
+            let ok = win32::SendMessageW(hwnd, win32::EM_SETCUEBANNER, 1, cue.as_ptr() as isize);
+            win32::DestroyWindow(hwnd);
+            assert_ne!(ok, 0);
+        }
     }
 }

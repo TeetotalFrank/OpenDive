@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo/openmohangdive.png" alt="OpenMohangDive logo" width="112" />
+</p>
+
 # OpenMohangDive
 
 [![GitHub](https://img.shields.io/badge/GitHub-TeetotalFrank%2FOpenMohangDive-181717.svg?logo=github)](https://github.com/TeetotalFrank/OpenMohangDive)
@@ -103,10 +107,10 @@ URL and key are each resolved as environment variable → `settings.json` → de
 
 `settings.json` lives in `%APPDATA%\OpenMohangDive\` (or `OPENMOHANGDIVE_HOME`). You can also enter the key in the floating pill (click the sliders icon, paste, press Enter) or on the **Platform** tab of the Web panel.
 
-On launch the pill checks microphone access first, then the API key:
+On launch the pill checks the API key first, then microphone access:
 
+- If there is no API key, the input box becomes the key field: paste the key and press Enter. Until a key is saved, a button below it stays visible and opens the platform website. Text you already typed is kept. The Web panel also jumps to the **Platform** tab.
 - If Windows privacy settings block the microphone, the pill says so and its button opens the system settings page. Dismiss it with × to keep using text input.
-- If there is no API key, launching or starting a task switches the input box to key entry, and its button opens the platform website. Text you already typed is kept. The Web panel also jumps to the **Platform** tab.
 
 - The URL must be `https`; `http` is allowed only for `127.0.0.1`, `localhost` and `[::1]`.
 - A trailing `/` or `/v1` is stripped. Credentials, query strings and `#` are rejected.
@@ -151,11 +155,13 @@ The panel binds to `127.0.0.1` only, validates the `Host` / `Origin` headers, an
 
 ```text
 OpenMohangDive/
+├── build.rs                   # Embeds the app icon, version info & Common Controls v6 manifest
 ├── Cargo.toml
 ├── LICENSE
 ├── README.md                  # English documentation (default)
 ├── README.zh-CN.md            # Simplified Chinese documentation
 ├── assets/
+│   ├── logo/                  # App logo (ico / svg / png)
 │   └── fonts/                 # Bundled SIL OFL 1.1 Inter v4.1 & JetBrains Mono fonts
 ├── crates/                    # Workspace media transport & H.264 review helper crates
 ├── docs/
@@ -263,7 +269,7 @@ Double-click `target\release\OpenMohangDive.exe`:
 | Type a task and press **Enter** (or click the dark round button) | Start a live screen + voice session |
 | Type and press **Enter** while a session is running | Send a live steering instruction (`input.text.append`) |
 | Click the microphone button | Toggle mic / mute (with real-time volume pulse) |
-| Click the sliders icon | Enter the platform API key: paste, press Enter to save, Esc to cancel |
+| Click the sliders icon | Enter the platform API key: paste, press Enter to save, Esc to cancel (with no key saved yet, Esc only clears the field) |
 | Right-click the pill | Open the menu (includes the Web panel, `http://127.0.0.1:17891` by default) |
 | Press **Esc** | Clear the input box; stop the active session if empty |
 | Drag any blank area of the pill | Reposition the always-on-top floating pill |

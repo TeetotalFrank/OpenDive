@@ -13,6 +13,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 const PANEL_HTML: &str = include_str!("panel.html");
+const LOGO_SVG: &[u8] = include_bytes!("../../assets/logo/openmohangdive.svg");
 const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
 
 pub async fn start_panel_server(
@@ -386,6 +387,9 @@ async fn handle_connection(mut stream: TcpStream, state: Arc<SharedAppState>) ->
                 PANEL_HTML.as_bytes(),
             )
             .await;
+        }
+        ("GET", "/assets/logo/openmohangdive.svg") => {
+            write_response(&mut stream, 200, "OK", "image/svg+xml", LOGO_SVG).await;
         }
         ("GET", "/assets/fonts/InterVariable.woff2") => {
             write_response(

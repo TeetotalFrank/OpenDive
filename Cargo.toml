@@ -29,6 +29,9 @@ async-trait = "0.1"
 ring = "=0.17.14"
 uuid = { version = "1", features = ["v4"] }
 
+[build-dependencies]
+winresource = "0.1"
+
 # 未优化的 libopus 会链接调试版 C 运行库，在 Windows 上链接失败（__imp__CrtDbgReportW）
 [profile.dev.package.audiopus_sys]
 opt-level = 1
